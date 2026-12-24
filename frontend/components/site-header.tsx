@@ -1,27 +1,50 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { LogOut, Package, Search, ShoppingBag, ShoppingCart, User } from "lucide-react";
+import { CornerDownLeft, LogOut, Package, Search, ShoppingBag, ShoppingCart, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
+import { RollingCount } from "@/components/motion";
 import { api, qs } from "@/lib/api";
+import { cn } from "@/lib/format";
 import { useMe } from "@/lib/hooks";
+import { CART_LANDED } from "@/lib/motion";
 
 function SearchBox() {
   const router = useRouter();
   const params = useSearchParams();
+  const listId = useId();
   const [q, setQ] = useState(params.get("q") ?? "");
   const [suggestions, setSuggestions] = useState<{ product_id: number; name: string }[]>([]);
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => setQ(params.get("q") ?? ""), [params]);
 
+  // "/" focuses search from anywhere (unless typing in a field already).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key === "/" && !/input|textarea|select/i.test(t.tagName) && !t.isContentEditable) {
+        e.preventDefault();
+        input.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   function onChange(v: string) {
     setQ(v);
+    setActive(-1);
     clearTimeout(timer.current);
-    if (v.trim().length < 2) return setSuggestions([]);
+    if (v.trim().length < 2) {
+      setSuggestions([]);
+      return;
+    }
     timer.current = setTimeout(async () => {
       try {
         setSuggestions(await api(`/catalog/suggest${qs({ q: v.trim() })}`));
@@ -29,35 +52,77 @@ function SearchBox() {
       } catch {
         setSuggestions([]);
       }
-    }, 180);
+    }, 160);
   }
 
+  function go(productId?: number) {
+    setOpen(false);
+    input.current?.blur();
+    if (productId) router.push(`/product/${productId}`, { transitionTypes: ["nav-forward"] });
+    else router.push("/" + qs({ q: q.trim() }), { scroll: false });
+  }
+
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (!open || suggestions.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((a) => (a + 1) % suggestions.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((a) => (a <= 0 ? suggestions.length - 1 : a - 1));
+    } else if (e.key === "Escape") {
+      setOpen(false);
+    }
+  }
+
+  const showList = open && suggestions.length > 0;
   return (
     <form
       role="search"
-      className="relative w-full max-w-xl"
+      className="group/search relative w-full max-w-xl"
       onSubmit={(e) => {
         e.preventDefault();
-        setOpen(false);
-        router.push("/" + qs({ q: q.trim() }));
+        go(active >= 0 ? suggestions[active]?.product_id : undefined);
       }}
     >
-      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-zinc-400 transition-colors group-focus-within/search:text-brand-500" aria-hidden />
       <input
+        ref={input}
         value={q}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={onKeyDown}
         onFocus={() => suggestions.length && setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onBlur={() => setTimeout(() => setOpen(false), 120)}
         placeholder="Search phones, books, shoes..."
         aria-label="Search products"
-        className="h-10 w-full rounded-full border border-zinc-300 bg-zinc-50 pl-9 pr-4 text-sm focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-100"
+        role="combobox"
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+        className="h-10 w-full rounded-full border border-zinc-200 bg-zinc-100/70 pl-10 pr-12 text-sm transition-[background-color,border-color,box-shadow] duration-200 placeholder:text-zinc-400 hover:border-zinc-300 focus:border-brand-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100"
       />
-      {open && suggestions.length > 0 && (
-        <ul className="absolute inset-x-0 top-12 z-40 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 shadow-lg">
-          {suggestions.map((s) => (
-            <li key={s.product_id}>
-              <Link href={`/product/${s.product_id}`} className="block px-4 py-2 text-sm hover:bg-zinc-50" onClick={() => setOpen(false)}>
-                {s.name}
+      <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-zinc-200 bg-white px-1.5 font-sans text-[11px] text-zinc-400 transition-opacity group-focus-within/search:opacity-0 sm:block">/</kbd>
+      {showList && (
+        <ul
+          id={listId}
+          role="listbox"
+          className="absolute inset-x-0 top-12 z-40 origin-top animate-pop-in overflow-hidden rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-[var(--shadow-pop)]"
+        >
+          {suggestions.map((s, i) => (
+            <li key={s.product_id} id={`${listId}-${i}`} role="option" aria-selected={i === active}>
+              <Link
+                href={`/product/${s.product_id}`}
+                transitionTypes={["nav-forward"]}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm transition-colors duration-100",
+                  i === active ? "bg-brand-50 text-brand-800" : "text-zinc-700",
+                )}
+              >
+                <span className="truncate">{s.name}</span>
+                <CornerDownLeft className={cn("size-3.5 shrink-0 transition-opacity", i === active ? "opacity-60" : "opacity-0")} aria-hidden />
               </Link>
             </li>
           ))}
@@ -67,11 +132,52 @@ function SearchBox() {
   );
 }
 
+/** Header cart: the landing target for flyToCart(); squashes when something arrives. */
+function CartButton({ count }: { count: number }) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    const onLand = () => {
+      if (!el) return;
+      el.classList.remove("cart-receive");
+      void el.offsetWidth; // restart the keyframe on rapid adds
+      el.classList.add("cart-receive");
+    };
+    window.addEventListener(CART_LANDED, onLand);
+    return () => window.removeEventListener(CART_LANDED, onLand);
+  }, []);
+  return (
+    <Link
+      ref={ref}
+      href="/cart"
+      data-cart-target
+      transitionTypes={["nav-forward"]}
+      className="relative rounded-lg p-2 text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+      aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}
+    >
+      <ShoppingCart className="size-5" aria-hidden />
+      {count > 0 && (
+        <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center overflow-hidden rounded-full bg-brand-500 px-1 text-[11px] font-semibold text-white ring-2 ring-white">
+          <RollingCount value={count} />
+        </span>
+      )}
+    </Link>
+  );
+}
+
 export function SiteHeader() {
   const { data: me } = useMe();
   const qc = useQueryClient();
   const router = useRouter();
   const [menu, setMenu] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   async function logout() {
     await api("/auth/logout", { method: "POST" });
@@ -80,10 +186,16 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/90 backdrop-blur">
+    <header
+      style={{ viewTransitionName: "site-header" }}
+      className={cn(
+        "sticky top-0 z-30 border-b bg-white/85 backdrop-blur-xl backdrop-saturate-150 transition-[border-color,box-shadow] duration-200",
+        scrolled ? "border-zinc-200/80 shadow-[0_6px_20px_-12px_rgb(24_24_27/0.18)]" : "border-transparent",
+      )}
+    >
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
-        <Link href="/" className="flex shrink-0 items-center gap-2 font-semibold tracking-tight">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-brand-500 text-white">
+        <Link href="/" transitionTypes={["nav-back"]} className="group flex shrink-0 items-center gap-2 font-semibold tracking-tight">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-brand-500 text-white shadow-[0_2px_6px_-1px_rgb(37_125_224/0.5)] transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:-rotate-6">
             <ShoppingBag className="size-4" aria-hidden />
           </span>
           <span className="hidden sm:inline">ShopSphere</span>
@@ -96,23 +208,26 @@ export function SiteHeader() {
         <nav className="flex shrink-0 items-center gap-1">
           {me?.authenticated ? (
             <>
-              <Link href="/orders" className="hidden items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-100 md:flex">
+              <Link href="/orders" transitionTypes={["nav-forward"]} className="hidden items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900 md:flex">
                 <Package className="size-4" aria-hidden /> Orders
               </Link>
               <div className="relative">
                 <button
                   onClick={() => setMenu((m) => !m)}
                   onBlur={() => setTimeout(() => setMenu(false), 150)}
-                  className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-100"
+                  onKeyDown={(e) => e.key === "Escape" && setMenu(false)}
+                  className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900", menu && "bg-zinc-100")}
                   aria-expanded={menu}
+                  aria-haspopup="menu"
                 >
                   <User className="size-4" aria-hidden /> <span className="hidden sm:inline">{me.first_name}</span>
                 </button>
                 {menu && (
-                  <div className="absolute right-0 top-11 w-44 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 text-sm shadow-lg">
-                    <Link href="/account" className="block px-4 py-2 hover:bg-zinc-50">My account</Link>
-                    <Link href="/orders" className="block px-4 py-2 hover:bg-zinc-50">My orders</Link>
-                    <button onClick={logout} className="flex w-full items-center gap-2 px-4 py-2 text-left text-red-700 hover:bg-red-50">
+                  <div role="menu" className="absolute right-0 top-11 w-48 origin-top-right animate-pop-in overflow-hidden rounded-2xl border border-zinc-200 bg-white p-1.5 text-sm shadow-[var(--shadow-pop)]">
+                    <Link role="menuitem" href="/account" transitionTypes={["nav-forward"]} className="block rounded-xl px-3 py-2 transition-colors hover:bg-zinc-100">My account</Link>
+                    <Link role="menuitem" href="/orders" transitionTypes={["nav-forward"]} className="block rounded-xl px-3 py-2 transition-colors hover:bg-zinc-100">My orders</Link>
+                    <div className="my-1 h-px bg-zinc-100" />
+                    <button role="menuitem" onClick={logout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-red-700 transition-colors hover:bg-red-50">
                       <LogOut className="size-4" aria-hidden /> Sign out
                     </button>
                   </div>
@@ -120,16 +235,9 @@ export function SiteHeader() {
               </div>
             </>
           ) : (
-            <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100">Sign in</Link>
+            <Link href="/login" transitionTypes={["nav-forward"]} className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900">Sign in</Link>
           )}
-          <Link href="/cart" className="relative rounded-lg p-2 text-zinc-700 hover:bg-zinc-100" aria-label={`Cart, ${me?.cart_count ?? 0} items`}>
-            <ShoppingCart className="size-5" aria-hidden />
-            {!!me?.cart_count && (
-              <span className="absolute -right-0.5 -top-0.5 flex min-w-5 items-center justify-center rounded-full bg-brand-500 px-1 text-[11px] font-semibold text-white num">
-                {me.cart_count}
-              </span>
-            )}
-          </Link>
+          <CartButton count={me?.cart_count ?? 0} />
         </nav>
       </div>
     </header>

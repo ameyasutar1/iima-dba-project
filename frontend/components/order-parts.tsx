@@ -10,7 +10,11 @@ const FLOW: OrderStatus[] = ["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED"];
 /** Progress stepper + the audit trail written by the database triggers. */
 export function OrderTimeline({ order }: { order: OrderDetail }) {
   const cancelled = order.status === "CANCELLED";
-  const reached = new Set(order.history.map((h) => h.new_status));
+  // Every step up to the furthest one recorded counts as reached (an order
+  // created as CONFIRMED never logs a PENDING row, but it did pass through it).
+  const logged = new Set(order.history.map((h) => h.new_status));
+  const furthest = Math.max(FLOW.indexOf(order.status), ...FLOW.map((s, i) => (logged.has(s) ? i : -1)));
+  const reached = new Set<OrderStatus>([...FLOW.slice(0, furthest + 1), ...logged]);
   const when = (s: OrderStatus) => order.history.find((h) => h.new_status === s)?.changed_at;
   const steps = cancelled ? [...FLOW.filter((s) => reached.has(s)), "CANCELLED" as OrderStatus] : FLOW;
 
@@ -24,18 +28,22 @@ export function OrderTimeline({ order }: { order: OrderDetail }) {
           return (
             <li key={s} className="relative flex gap-3 pb-5 last:pb-0">
               {i < steps.length - 1 && (
-                <span className={cn("absolute left-[9px] top-6 h-[calc(100%-20px)] w-0.5", done ? "bg-brand-500" : "bg-zinc-200")} aria-hidden />
+                <span className="absolute left-[9px] top-6 h-[calc(100%-20px)] w-0.5 overflow-hidden rounded-full bg-zinc-200" aria-hidden>
+                  {reached.has(steps[i + 1]) && (
+                    <span className={cn("timeline-fill absolute inset-0", steps[i + 1] === "CANCELLED" ? "bg-red-300" : "bg-brand-500")} style={{ animationDelay: `${i * 140}ms` }} />
+                  )}
+                </span>
               )}
               {isCancel ? (
                 <XCircle className="relative size-5 shrink-0 text-red-600" aria-hidden />
               ) : done ? (
-                <CheckCircle2 className="relative size-5 shrink-0 text-brand-500" aria-hidden />
+                <CheckCircle2 className="relative size-5 shrink-0 text-brand-500 animate-pop-in" style={{ animationDelay: `${i * 140}ms` }} aria-hidden />
               ) : (
                 <Circle className="relative size-5 shrink-0 text-zinc-300" aria-hidden />
               )}
               <div className="-mt-0.5">
                 <div className={cn("text-sm font-medium", done ? "text-zinc-900" : "text-zinc-400")}>{statusLabel(s)}</div>
-                {done && (
+                {done && when(s) && (
                   <div className="text-xs text-zinc-500">
                     {dateTime(when(s))} · by {order.history.find((h) => h.new_status === s)?.changed_by}
                   </div>
@@ -113,13 +121,14 @@ export function OrderNotifications({ order, showRecipient }: { order: OrderDetai
     <Card>
       <CardHeader title="Notifications" subtitle="Sent by the background worker from queued order events" />
       {order.notifications.length === 0 ? (
-        <p className="px-5 py-4 text-sm text-zinc-500">
-          None yet - events for this order are queued and will be processed by the worker shortly.
+        <p className="flex items-center gap-2.5 px-5 py-4 text-sm text-zinc-500" role="status">
+          <span className="soft-pulse size-2 shrink-0 rounded-full bg-amber-400" aria-hidden />
+          Queued - the background worker will send these shortly.
         </p>
       ) : (
         <ul className="divide-y divide-zinc-100">
           {order.notifications.map((n, i) => (
-            <li key={i} className="flex items-start gap-3 px-5 py-3 text-sm">
+            <li key={i} className="flex items-start gap-3 px-5 py-3 text-sm animate-fade-in">
               <Mail className="mt-0.5 size-4 shrink-0 text-zinc-400" aria-hidden />
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium text-zinc-800">{n.subject}</div>

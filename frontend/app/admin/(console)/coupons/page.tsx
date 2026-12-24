@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Badge, Button, Card, CardHeader, ErrorBox, Field, Input, PageTitle, Spinner } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, ErrorBox, Field, Input, PageTitle, SkeletonTable } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { date, money } from "@/lib/format";
 import { useAdminMe } from "@/lib/hooks";
@@ -38,7 +38,7 @@ export default function CouponsPage() {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
-  if (data.isPending) return <Spinner />;
+  if (data.isPending) return <><PageTitle title="Coupons" /><SkeletonTable rows={5} /></>;
   if (data.isError) return <ErrorBox error={data.error} />;
   return (
     <>

@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Database, Play, RefreshCw, RotateCcw, Trash2, XCircle, Zap } from "lucide-react";
 import { toast } from "sonner";
-import { Badge, Button, Card, CardHeader, ErrorBox, PageTitle, Spinner } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, ErrorBox, PageTitle, SkeletonDashboard } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { ago, dateTime } from "@/lib/format";
 import { useAdminMe } from "@/lib/hooks";
@@ -54,7 +54,7 @@ export default function SystemPage() {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
-  if (sys.isPending) return <Spinner />;
+  if (sys.isPending) return <SkeletonDashboard tiles={4} />;
   if (sys.isError) return <ErrorBox error={sys.error} />;
   const s = sys.data;
   const dead = Object.entries(s.dead_letters).flatMap(([q, msgs]) => msgs.map((m) => ({ q, ...m })));

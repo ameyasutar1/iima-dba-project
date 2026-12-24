@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Badge, Card, ErrorBox, PageTitle, Spinner } from "@/components/ui";
+import { Badge, Card, ErrorBox, PageTitle, SkeletonTable } from "@/components/ui";
 import { api } from "@/lib/api";
 import { date, money } from "@/lib/format";
 
@@ -20,7 +20,7 @@ const TONE = { Platinum: "violet", Gold: "amber", Regular: "brand", New: "zinc" 
 
 export default function CustomersPage() {
   const data = useQuery({ queryKey: ["admin", "customers"], queryFn: () => api<CustomerStat[]>("/admin/customers") });
-  if (data.isPending) return <Spinner />;
+  if (data.isPending) return <><PageTitle title="Customers" /><SkeletonTable cols={6} /></>;
   if (data.isError) return <ErrorBox error={data.error} />;
   const counts = data.data.reduce<Record<string, number>>((acc, c) => ({ ...acc, [c.segment]: (acc[c.segment] ?? 0) + 1 }), {});
   return (

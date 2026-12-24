@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { BarList, ChartFrame, ColumnChart } from "@/components/charts";
-import { Card, CardHeader, ErrorBox, PageTitle, Spinner, StatusBadge, statusLabel } from "@/components/ui";
+import { Card, CardHeader, ErrorBox, PageTitle, SkeletonDashboard, StatusBadge, statusLabel } from "@/components/ui";
 import { api, type OrderStatus, type OrderSummary } from "@/lib/api";
 import { ago, compactMoney, dateTime, money, money0, monthLabel, num } from "@/lib/format";
 
@@ -21,7 +21,7 @@ interface Dashboard {
 
 function Kpi({ label, value, sub, href, alert }: { label: string; value: string; sub?: string; href?: string; alert?: boolean }) {
   const body = (
-    <Card className="h-full p-5 transition-shadow hover:shadow-sm">
+    <Card className="h-full p-5 transition-[box-shadow,border-color] duration-200 group-hover/tile:border-zinc-300 group-hover/tile:shadow-[var(--shadow-lift)]">
       <div className="flex items-center gap-1.5 text-sm text-zinc-500">
         {alert && <AlertTriangle className="size-3.5 text-amber-600" aria-label="Needs attention" />}
         {label}
@@ -30,12 +30,12 @@ function Kpi({ label, value, sub, href, alert }: { label: string; value: string;
       {sub && <div className="mt-0.5 text-xs text-zinc-500">{sub}</div>}
     </Card>
   );
-  return href ? <Link href={href}>{body}</Link> : body;
+  return href ? <Link href={href} transitionTypes={["lateral"]} className="group/tile block">{body}</Link> : body;
 }
 
 export default function DashboardPage() {
   const d = useQuery({ queryKey: ["admin", "dashboard"], queryFn: () => api<Dashboard>("/admin/dashboard"), refetchInterval: 30_000 });
-  if (d.isPending) return <Spinner />;
+  if (d.isPending) return <SkeletonDashboard />;
   if (d.isError) return <ErrorBox error={d.error} />;
   const { kpi, monthly, by_status, top_products, by_category, low_stock, recent } = d.data;
 
@@ -93,11 +93,11 @@ export default function DashboardPage() {
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <Card>
-          <CardHeader title="Recent orders" action={<Link href="/admin/orders" className="text-sm font-medium text-brand-700 hover:underline">All orders</Link>} />
+          <CardHeader title="Recent orders" action={<Link href="/admin/orders" transitionTypes={["lateral"]} className="text-sm font-medium text-brand-700 hover:underline">All orders</Link>} />
           <ul className="divide-y divide-zinc-100">
             {recent.map((o) => (
               <li key={o.order_id}>
-                <Link href={`/admin/orders/${o.order_id}`} className="flex items-center gap-4 px-5 py-2.5 text-sm hover:bg-zinc-50">
+                <Link href={`/admin/orders/${o.order_id}`} transitionTypes={["nav-forward"]} className="flex items-center gap-4 px-5 py-2.5 text-sm transition-colors duration-150 hover:bg-zinc-50">
                   <span className="w-12 font-medium">#{o.order_id}</span>
                   <span className="min-w-0 flex-1 truncate">{o.customer_name} <span className="text-zinc-500">· {o.city}</span></span>
                   <StatusBadge status={o.status} />
@@ -109,7 +109,7 @@ export default function DashboardPage() {
           </ul>
         </Card>
         <Card>
-          <CardHeader title="Reorder list" subtitle="Active products at or below reorder level" action={<Link href="/admin/inventory" className="text-sm font-medium text-brand-700 hover:underline">Inventory</Link>} />
+          <CardHeader title="Reorder list" subtitle="Active products at or below reorder level" action={<Link href="/admin/inventory" transitionTypes={["lateral"]} className="text-sm font-medium text-brand-700 hover:underline">Inventory</Link>} />
           {low_stock.length === 0 ? <p className="px-5 py-6 text-sm text-zinc-500">All products are above their reorder level.</p> : (
             <ul className="divide-y divide-zinc-100">
               {low_stock.map((p) => (

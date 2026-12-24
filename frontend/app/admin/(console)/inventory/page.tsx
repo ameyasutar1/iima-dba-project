@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { Badge, Card, CardHeader, ErrorBox, PageTitle, Spinner } from "@/components/ui";
+import { Badge, Card, CardHeader, ErrorBox, PageTitle, SkeletonTable } from "@/components/ui";
 import { api } from "@/lib/api";
 import { cn, dateTime } from "@/lib/format";
 
@@ -15,7 +15,7 @@ const REASON_TONE = { SALE: "zinc", CANCELLATION: "violet", RESTOCK: "green", AD
 
 export default function InventoryPage() {
   const inv = useQuery({ queryKey: ["admin", "inventory"], queryFn: () => api<Inventory>("/admin/inventory") });
-  if (inv.isPending) return <Spinner />;
+  if (inv.isPending) return <><PageTitle title="Inventory" /><SkeletonTable /></>;
   if (inv.isError) return <ErrorBox error={inv.error} />;
   return (
     <>
@@ -52,7 +52,7 @@ export default function InventoryPage() {
                 <td className="px-3 py-2"><Badge tone={REASON_TONE[l.reason as keyof typeof REASON_TONE] ?? "zinc"}>{l.reason.toLowerCase()}</Badge></td>
                 <td className={cn("px-3 py-2 text-right font-medium num", l.change_qty > 0 ? "text-green-700" : "text-zinc-800")}>{l.change_qty > 0 ? "+" : "−"}{Math.abs(l.change_qty)}</td>
                 <td className="px-3 py-2 text-right num">{l.balance_after}</td>
-                <td className="px-5 py-2 text-zinc-600">{l.actor}{l.ref_order_id && <> · <Link href={`/admin/orders/${l.ref_order_id}`} className="text-brand-700 hover:underline">#{l.ref_order_id}</Link></>}{l.note && <> · {l.note}</>}</td>
+                <td className="px-5 py-2 text-zinc-600">{l.actor}{l.ref_order_id && <> · <Link href={`/admin/orders/${l.ref_order_id}`} transitionTypes={["nav-forward"]} className="text-brand-700 hover:underline">#{l.ref_order_id}</Link></>}{l.note && <> · {l.note}</>}</td>
               </tr>
             ))}
           </tbody>

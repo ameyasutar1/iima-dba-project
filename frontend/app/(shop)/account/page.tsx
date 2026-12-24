@@ -5,7 +5,8 @@ import { Award, Mail, MapPin, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { RequireAuth } from "@/components/require-auth";
-import { Badge, Button, Card, CardHeader, ErrorBox, Field, Input, PageTitle, Spinner } from "@/components/ui";
+import { DirectionalPage } from "@/components/motion";
+import { Badge, Button, Card, CardHeader, ErrorBox, Field, Input, PageTitle, Skeleton, SkeletonText } from "@/components/ui";
 import { api, errorMessage, type Address, type Notification } from "@/lib/api";
 import { cn, date, dateTime, money } from "@/lib/format";
 
@@ -43,7 +44,13 @@ function AccountView() {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
-  if (acc.isPending) return <Spinner />;
+  if (acc.isPending)
+    return (
+      <div className="grid gap-6 lg:grid-cols-[340px_1fr]" role="status" aria-label="Loading account">
+        <div className="space-y-6">{[0, 1].map((i) => <Card key={i} className="space-y-3 p-5"><Skeleton className="h-5 w-40" /><SkeletonText lines={3} /></Card>)}</div>
+        <Card className="space-y-3 p-5"><Skeleton className="h-5 w-32" /><SkeletonText lines={6} /></Card>
+      </div>
+    );
   if (acc.isError) return <ErrorBox error={acc.error} />;
   const { profile, stats, addresses, notifications } = acc.data;
   const next = SEGMENT_NEXT[stats.segment];
@@ -148,9 +155,13 @@ function AddressForm({ onDone }: { onDone: () => void }) {
 
 export default function AccountPage() {
   return (
-    <RequireAuth>
-      <PageTitle title="My account" />
-      <AccountView />
-    </RequireAuth>
+    <DirectionalPage>
+      <div>
+        <RequireAuth>
+          <PageTitle title="My account" />
+          <AccountView />
+        </RequireAuth>
+      </div>
+    </DirectionalPage>
   );
 }

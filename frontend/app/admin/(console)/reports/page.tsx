@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Code2 } from "lucide-react";
 import { useState } from "react";
-import { Card, CardHeader, ErrorBox, PageTitle, Spinner } from "@/components/ui";
+import { Card, CardHeader, ErrorBox, PageTitle, SkeletonTable } from "@/components/ui";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/format";
 
@@ -36,7 +36,7 @@ export default function ReportsPage() {
   });
   const [showSql, setShowSql] = useState(true);
 
-  if (list.isPending) return <Spinner />;
+  if (list.isPending) return <><PageTitle title="SQL reports" /><SkeletonTable rows={6} cols={4} /></>;
   if (list.isError) return <ErrorBox error={list.error} />;
   return (
     <>
@@ -54,7 +54,7 @@ export default function ReportsPage() {
           ))}
         </nav>
         <div className="min-w-0">
-          {report.isPending ? <Spinner /> : report.isError ? <ErrorBox error={report.error} /> : (
+          {report.isPending ? <div className="p-5"><SkeletonTable rows={6} cols={4} /></div> : report.isError ? <ErrorBox error={report.error} /> : (
             <Card>
               <CardHeader
                 title={report.data.title}

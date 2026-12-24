@@ -1,8 +1,8 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Clock, Loader2, PackageCheck, Star, Truck, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Loader2, PackageCheck, Star, Truck, X, XCircle } from "lucide-react";
 import Link from "next/link";
-import { forwardRef } from "react";
+import { forwardRef, useEffect, useRef } from "react";
 import type { OrderStatus } from "@/lib/api";
 import { cn } from "@/lib/format";
 
@@ -14,11 +14,14 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const variants = {
-  primary: "bg-brand-500 text-white hover:bg-brand-600 shadow-sm",
-  secondary: "bg-white text-zinc-800 border border-zinc-300 hover:bg-zinc-50 shadow-sm",
+  primary:
+    "bg-brand-500 text-white shadow-[0_1px_2px_rgb(15_74_150/0.25),inset_0_1px_0_rgb(255_255_255/0.12)] hover:bg-brand-600 hover:shadow-[0_4px_12px_-2px_rgb(37_125_224/0.45),inset_0_1px_0_rgb(255_255_255/0.12)]",
+  secondary: "bg-white text-zinc-800 border border-zinc-300 shadow-xs hover:bg-zinc-50 hover:border-zinc-400",
   ghost: "text-zinc-700 hover:bg-zinc-100",
-  danger: "bg-white text-red-700 border border-red-200 hover:bg-red-50",
+  danger: "bg-white text-red-700 border border-red-200 hover:bg-red-50 hover:border-red-300",
 };
+// Press feedback lives in the `pressable` utility (globals.css).
+const pressable = "pressable";
 const sizes = { sm: "h-8 px-3 text-sm", md: "h-10 px-4 text-sm", lg: "h-12 px-6 text-base" };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -30,7 +33,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       disabled={disabled || loading}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+        "inline-flex select-none items-center justify-center gap-2 rounded-lg font-medium disabled:cursor-not-allowed disabled:opacity-60",
+        pressable,
         variants[variant],
         sizes[size],
         className,
@@ -49,8 +53,10 @@ export function ButtonLink({
   size = "md",
   className,
   children,
+  transitionTypes,
 }: {
   href: string;
+  transitionTypes?: string[];
   variant?: keyof typeof variants;
   size?: keyof typeof sizes;
   className?: string;
@@ -59,11 +65,22 @@ export function ButtonLink({
   return (
     <Link
       href={href}
-      className={cn("inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors", variants[variant], sizes[size], className)}
+      transitionTypes={transitionTypes}
+      className={cn("inline-flex select-none items-center justify-center gap-2 rounded-lg font-medium", pressable, variants[variant], sizes[size], className)}
     >
       {children}
     </Link>
   );
+}
+
+// cn() only joins strings, so a caller's `w-20` and a default `w-full` would
+// both apply and CSS order would pick. Drop a sizing default the caller overrides.
+function sized(defaults: string, className?: string) {
+  const own = className ?? "";
+  return defaults
+    .split(" ")
+    .filter((d) => !["w-", "h-"].some((pre) => d.startsWith(pre) && new RegExp(`(^|\\s)${pre}`).test(own)))
+    .join(" ");
 }
 
 // ------------------------------------------------------------------ Inputs
@@ -75,7 +92,8 @@ export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTML
     <input
       ref={ref}
       className={cn(
-        "h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm placeholder:text-zinc-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100",
+        sized("h-10 w-full", className),
+        "rounded-lg border border-zinc-300 bg-white px-3 text-sm transition-[border-color,box-shadow] duration-150 placeholder:text-zinc-400 hover:border-zinc-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100",
         className,
       )}
       {...rest}
@@ -91,7 +109,8 @@ export const Select = forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<H
     <select
       ref={ref}
       className={cn(
-        "h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100",
+        sized("h-10 w-full", className),
+        "cursor-pointer rounded-lg border border-zinc-300 bg-white px-3 text-sm transition-[border-color,box-shadow] duration-150 hover:border-zinc-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100",
         className,
       )}
       {...rest}
@@ -154,9 +173,118 @@ export function Spinner({ label = "Loading" }: { label?: string }) {
   );
 }
 
+/** Loading placeholder shaped like the content it stands in for. */
+export function Skeleton({ className }: { className?: string }) {
+  return <div className={cn("skeleton", className)} aria-hidden />;
+}
+
+export function SkeletonText({ lines = 3, className }: { lines?: number; className?: string }) {
+  return (
+    <div className={cn("space-y-2", className)} aria-hidden>
+      {Array.from({ length: lines }, (_, i) => (
+        <div key={i} className="skeleton h-3.5" style={{ width: `${[92, 78, 64, 85, 55][i % 5]}%` }} />
+      ))}
+    </div>
+  );
+}
+
+/** A table-shaped skeleton for admin lists. */
+export function SkeletonTable({ rows = 8, cols = 5 }: { rows?: number; cols?: number }) {
+  return (
+    <Card className="overflow-hidden" >
+      <div role="status" aria-label="Loading" className="divide-y divide-zinc-100">
+        <div className="flex gap-6 px-5 py-3">{Array.from({ length: cols }, (_, i) => <div key={i} className="skeleton h-3 flex-1" />)}</div>
+        {Array.from({ length: rows }, (_, r) => (
+          <div key={r} className="flex items-center gap-6 px-5 py-4">
+            {Array.from({ length: cols }, (_, c) => <div key={c} className={cn("skeleton flex-1", c === 0 ? "h-4" : "h-3.5")} style={{ opacity: 1 - r * 0.07 }} />)}
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+/** Dashboard-shaped skeleton: a row of stat tiles over two panels. */
+export function SkeletonDashboard({ tiles = 4 }: { tiles?: number }) {
+  return (
+    <div role="status" aria-label="Loading" className="space-y-6">
+      <div className="space-y-2"><div className="skeleton h-7 w-48" /><div className="skeleton h-4 w-72" /></div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {Array.from({ length: tiles }, (_, i) => (
+          <Card key={i} className="space-y-3 p-5"><div className="skeleton h-3 w-20" /><div className="skeleton h-7 w-28" /></Card>
+        ))}
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        {[0, 1].map((i) => (
+          <Card key={i} className="space-y-3 p-5">
+            <div className="skeleton h-4 w-32" />
+            {Array.from({ length: 5 }, (_, r) => <div key={r} className="skeleton h-3.5" style={{ width: `${[90, 75, 82, 60, 70][r]}%` }} />)}
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Side drawer on native <dialog>: focus moves in and is restored, Escape and
+ * backdrop clicks close it, and it slides out before unmounting.
+ */
+export function Drawer({ title, open, onClose, children, closeRef }: {
+  title: string;
+  open: boolean;
+  onClose: () => void;
+  children: React.ReactNode;
+  /** Receives the animated close, for callers that close on success (save, submit). */
+  closeRef?: React.RefObject<(() => void) | null>;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) {
+      d.removeAttribute("data-closing");
+      d.showModal();
+    }
+  }, [open]);
+
+  function close() {
+    const d = ref.current;
+    if (!d || d.hasAttribute("data-closing")) return;
+    d.setAttribute("data-closing", "");
+    const done = () => {
+      d.removeAttribute("data-closing");
+      d.close();
+      onClose();
+    };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
+    d.addEventListener("animationend", done, { once: true });
+  }
+  useEffect(() => {
+    if (closeRef) closeRef.current = close;
+  });
+
+  if (!open) return null;
+  return (
+    <dialog
+      ref={ref}
+      className="drawer w-full max-w-lg overflow-y-auto"
+      aria-label={title}
+      onCancel={(e) => { e.preventDefault(); close(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) close(); }}
+    >
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-100 bg-white/95 px-6 py-4 backdrop-blur">
+        <h2 className="font-semibold">{title}</h2>
+        <button onClick={close} className="rounded-md p-1 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900" aria-label="Close"><X className="size-5" /></button>
+      </div>
+      <div className="p-6">{children}</div>
+    </dialog>
+  );
+}
+
 export function Empty({ icon, title, children }: { icon?: React.ReactNode; title: string; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+    <div className="flex animate-fade-in flex-col items-center justify-center gap-3 px-6 py-16 text-center">
       {icon && <div className="text-zinc-300">{icon}</div>}
       <p className="font-medium text-zinc-800">{title}</p>
       {children && <div className="max-w-sm text-sm text-zinc-500">{children}</div>}
@@ -167,7 +295,7 @@ export function Empty({ icon, title, children }: { icon?: React.ReactNode; title
 export function ErrorBox({ error }: { error: unknown }) {
   const msg = error instanceof Error ? error.message : "Something went wrong.";
   return (
-    <div className="flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
+    <div className="flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 animate-pop-in" role="alert">
       <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span>{msg}</span>
     </div>

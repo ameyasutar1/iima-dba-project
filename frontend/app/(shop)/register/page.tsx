@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { toast } from "sonner";
 import { safeNext } from "@/components/require-auth";
+import { DirectionalPage } from "@/components/motion";
 import { Button, Card, ErrorBox, Field, Input } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 
@@ -67,7 +68,7 @@ function RegisterForm() {
           <Button type="submit" loading={busy} className="w-full" size="lg">Create account</Button>
         </form>
         <p className="mt-4 text-center text-sm text-zinc-600">
-          Already have an account? <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-medium text-brand-700 hover:underline">Sign in</Link>
+          Already have an account? <Link href={`/login?next=${encodeURIComponent(next)}`} transitionTypes={["lateral"]} className="font-medium text-brand-700 hover:underline">Sign in</Link>
         </p>
       </Card>
     </div>
@@ -75,5 +76,11 @@ function RegisterForm() {
 }
 
 export default function RegisterPage() {
-  return <Suspense><RegisterForm /></Suspense>;
+  return (
+    <DirectionalPage>
+      <div>
+        <Suspense><RegisterForm /></Suspense>
+      </div>
+    </DirectionalPage>
+  );
 }

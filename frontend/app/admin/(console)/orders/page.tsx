@@ -4,8 +4,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
-import { Card, ErrorBox, Input, PageTitle, Pagination, PaymentBadge, Spinner, StatusBadge, statusLabel } from "@/components/ui";
+import { Suspense, useState, ViewTransition } from "react";
+import { Card, ErrorBox, Input, PageTitle, Pagination, PaymentBadge, SkeletonTable, StatusBadge, statusLabel } from "@/components/ui";
 import { api, qs, type OrderStatus, type OrderSummary, type Page } from "@/lib/api";
 import { cn, dateTime, money } from "@/lib/format";
 
@@ -40,8 +40,13 @@ function Orders() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1 rounded-lg bg-zinc-100 p-1" role="tablist">
           {TABS.map((t) => (
-            <button key={t || "all"} role="tab" aria-selected={status === t} onClick={() => set({ status: t })} className={cn("rounded-md px-3 py-1.5 text-sm", status === t ? "bg-white font-medium shadow-sm" : "text-zinc-600 hover:text-zinc-900")}>
-              {t ? statusLabel(t) : "All"} <span className="text-zinc-400 num">{t ? counts[t] ?? 0 : all}</span>
+            <button key={t || "all"} role="tab" aria-selected={status === t} onClick={() => set({ status: t })} className={cn("relative rounded-md px-3 py-1.5 text-sm transition-colors duration-150", status === t ? "font-medium text-zinc-900" : "text-zinc-600 hover:text-zinc-900")}>
+              {status === t && (
+                <ViewTransition name="orders-tab-pill" share="indicator" default="none">
+                  <span className="absolute inset-0 rounded-md bg-white shadow-sm" aria-hidden />
+                </ViewTransition>
+              )}
+              <span className="relative">{t ? statusLabel(t) : "All"} <span className="text-zinc-400 num">{t ? counts[t] ?? 0 : all}</span></span>
             </button>
           ))}
         </div>
@@ -50,9 +55,9 @@ function Orders() {
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Order #, customer or email" className="pl-9" aria-label="Search orders" />
         </form>
       </div>
-      {data.isError ? <ErrorBox error={data.error} /> : data.isPending ? <Spinner /> : (
+      {data.isError ? <ErrorBox error={data.error} /> : data.isPending ? <SkeletonTable cols={6} /> : (
         <>
-          <Card className={cn("overflow-x-auto", data.isPlaceholderData && "opacity-60")}>
+          <Card className={cn("overflow-x-auto transition-opacity duration-200", data.isPlaceholderData && "opacity-60")}>
             <table className="w-full min-w-[760px] text-sm">
               <thead><tr className="border-b border-zinc-100 text-left text-xs uppercase tracking-wide text-zinc-500">
                 <th className="px-5 py-2.5 font-medium">Order</th><th className="px-3 py-2.5 font-medium">Customer</th><th className="px-3 py-2.5 font-medium">Status</th>
@@ -60,8 +65,8 @@ function Orders() {
               </tr></thead>
               <tbody className="divide-y divide-zinc-100">
                 {data.data.items.map((o) => (
-                  <tr key={o.order_id} className="cursor-pointer hover:bg-zinc-50" onClick={() => router.push(`/admin/orders/${o.order_id}`)}>
-                    <td className="px-5 py-2.5"><Link href={`/admin/orders/${o.order_id}`} className="font-medium hover:text-brand-700">#{o.order_id}</Link><div className="text-xs text-zinc-500">{dateTime(o.order_date)}</div></td>
+                  <tr key={o.order_id} className="cursor-pointer transition-colors duration-150 hover:bg-zinc-50" onClick={() => router.push(`/admin/orders/${o.order_id}`, { transitionTypes: ["nav-forward"] })}>
+                    <td className="px-5 py-2.5"><Link href={`/admin/orders/${o.order_id}`} transitionTypes={["nav-forward"]} className="font-medium transition-colors hover:text-brand-700">#{o.order_id}</Link><div className="text-xs text-zinc-500">{dateTime(o.order_date)}</div></td>
                     <td className="px-3 py-2.5"><div>{o.customer_name}</div><div className="text-xs text-zinc-500">{o.city}, {o.state}</div></td>
                     <td className="px-3 py-2.5"><StatusBadge status={o.status} /></td>
                     <td className="px-3 py-2.5"><div className="flex items-center gap-2"><span className="text-zinc-600">{o.payment_method}</span><PaymentBadge status={o.payment_status} /></div></td>
@@ -81,5 +86,5 @@ function Orders() {
 }
 
 export default function AdminOrdersPage() {
-  return <Suspense fallback={<Spinner />}><Orders /></Suspense>;
+  return <Suspense fallback={<SkeletonTable cols={6} />}><Orders /></Suspense>;
 }

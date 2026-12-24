@@ -3,7 +3,6 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useMe } from "@/lib/hooks";
-import { Spinner } from "./ui";
 
 /** Client-side guard for customer pages (the API enforces access regardless). */
 export function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -13,7 +12,8 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isPending && !me?.authenticated) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
   }, [isPending, me, router, pathname]);
-  if (isPending || !me?.authenticated) return <Spinner />;
+  // Session is almost always cached already; a blank, reserved area avoids a spinner flash.
+  if (isPending || !me?.authenticated) return <div className="min-h-[50vh]" aria-busy="true" />;
   return <>{children}</>;
 }
 

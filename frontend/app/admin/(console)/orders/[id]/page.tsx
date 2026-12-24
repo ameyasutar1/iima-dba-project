@@ -7,7 +7,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { OrderNotifications, OrderTimeline, OrderTotals, PaymentAndAddress } from "@/components/order-parts";
-import { Button, Card, CardHeader, ErrorBox, Field, Input, PageTitle, Spinner, StatusBadge, statusLabel } from "@/components/ui";
+import { Button, Card, CardHeader, ErrorBox, Field, Input, PageTitle, SkeletonDashboard, StatusBadge, statusLabel } from "@/components/ui";
 import { api, errorMessage, type OrderDetail, type OrderStatus } from "@/lib/api";
 import { dateTime, money } from "@/lib/format";
 
@@ -27,14 +27,14 @@ export default function AdminOrderPage() {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
-  if (order.isPending) return <Spinner />;
+  if (order.isPending) return <SkeletonDashboard tiles={0} />;
   if (order.isError) return <ErrorBox error={order.error} />;
   const o = order.data;
   const next = o.next_status ?? [];
 
   return (
     <>
-      <Link href="/admin/orders" className="mb-3 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-800"><ArrowLeft className="size-4" aria-hidden /> Orders</Link>
+      <Link href="/admin/orders" transitionTypes={["nav-back"]} className="group mb-3 inline-flex items-center gap-1 text-sm text-zinc-500 transition-colors hover:text-zinc-800"><ArrowLeft className="size-4 transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden /> Orders</Link>
       <PageTitle title={`Order #${o.order_id}`} subtitle={<>{o.customer_name} · {o.email} · placed {dateTime(o.order_date)} · <StatusBadge status={o.status} /></>} />
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
