@@ -1,0 +1,46 @@
+# Local development stack: Postgres (with pgmq) + Redis.
+#   docker compose up -d           # start db + redis
+#   docker compose --profile worker up -d   # ... plus the background queue worker
+services:
+  db:
+    image: ghcr.io/pgmq/pg17-pgmq:v1.5.1
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: shopsphere
+      TZ: UTC
+    ports: ["54329:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d shopsphere"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    ports: ["63799:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  worker:
+    profiles: ["worker"]
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    working_dir: /app
+    command: ["uv", "run", "--frozen", "--no-dev", "python", "-m", "app.jobs.worker"]
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/shopsphere
+      REDIS_URL: redis://redis:6379/0
+      APP_ENV: development
+      UV_PROJECT_ENVIRONMENT: /venv
+    volumes: ["./backend:/app"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+volumes:
+  pgdata:

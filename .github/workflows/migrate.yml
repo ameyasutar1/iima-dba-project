@@ -1,0 +1,34 @@
+name: Migrate database
+
+# Manual, audited production migrations. Needs the repository secret
+# MIGRATION_DATABASE_URL (Supabase direct / non-pooled owner connection).
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Load demo seed data (only runs when shop.customers is empty)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --no-dev
+      - name: Status
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+        run: uv run python -m scripts.migrate --status
+      - name: Apply
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+        run: uv run python -m scripts.migrate ${{ inputs.seed && '--seed' || '' }}

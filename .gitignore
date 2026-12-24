@@ -44,3 +44,7 @@ next-env.d.ts
 
 # lockfiles (generated per-machine)
 package-lock.json
+
+# tooling caches
+.ruff_cache
+.pytest_cache
