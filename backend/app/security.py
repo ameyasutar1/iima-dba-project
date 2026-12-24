@@ -74,6 +74,10 @@ class Session:
 
 
 def issue_token(sub: int, role: str, name: str, ttl_seconds: int) -> tuple[str, Session]:
+    if not get_settings().session_secret:
+        from app.errors import AppError
+        raise AppError("Sign-in is temporarily unavailable. The server is missing its session key.",
+                       status=503, code="auth_unconfigured")
     now = int(time.time())
     sess = Session(sub=sub, role=role, name=name, jti=uuid.uuid4().hex, exp=now + ttl_seconds)
     token = jwt.encode(
@@ -85,6 +89,8 @@ def issue_token(sub: int, role: str, name: str, ttl_seconds: int) -> tuple[str, 
 
 
 def decode_token(token: str) -> Session | None:
+    if not get_settings().session_secret:
+        return None
     try:
         data = jwt.decode(token, get_settings().session_secret, algorithms=["HS256"], issuer="shopsphere",
                           options={"require": ["exp", "sub", "jti", "role"]})

@@ -39,7 +39,9 @@ async def ready():
         checks["queues"] = {"ok": True, "backlog": backlog}
     except Exception as exc:
         checks["queues"] = {"ok": False, "error": type(exc).__name__}
-    ok = checks["database"]["ok"]
+    problems = get_settings().config_problems
+    checks["config"] = {"ok": not problems, **({"problems": problems} if problems else {})}
+    ok = checks["database"]["ok"] and not problems
     from fastapi.responses import JSONResponse
     return JSONResponse({"status": "ok" if ok else "degraded", "checks": checks}, status_code=200 if ok else 503)
 

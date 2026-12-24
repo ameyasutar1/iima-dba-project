@@ -68,8 +68,13 @@ def migrate(url: str, seed: bool, status_only: bool) -> None:
     with psycopg.connect(url, autocommit=False, connect_timeout=15) as conn:
         conn.execute("select pg_advisory_lock(%s)", (LOCK_ID,))
         try:
-            ensure_table(conn)
-            done = applied(conn)
+            if status_only:
+                # Read-only: never create anything just to report status.
+                exists = conn.execute("select to_regclass('shop.schema_migrations') is not null").fetchone()[0]
+                done = applied(conn) if exists else {}
+            else:
+                ensure_table(conn)
+                done = applied(conn)
             for f in files:
                 text = f.read_text()
                 version, digest = f.stem, checksum(text)

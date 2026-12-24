@@ -62,13 +62,25 @@ class Settings(BaseSettings):
         if not (self.database_url or self.postgres_url):
             raise ValueError("Set DATABASE_URL (or POSTGRES_URL from the Supabase integration)")
         if self.is_production:
-            if not self.session_secret or len(self.session_secret) < 32:
-                raise ValueError("SESSION_SECRET (32+ random characters) is required in production")
+            # Never fall back to a known secret in production. Boot anyway so the
+            # public catalogue keeps working; sign-in returns 503 and
+            # /health/ready reports the problem (see `config_problems`).
+            if self.session_secret and len(self.session_secret) < 32:
+                self.session_secret = None
         elif not self.session_secret:
             self.session_secret = "dev-only-insecure-session-secret-change-me-0000"  # noqa: S105 (dev only)
         if self.enable_docs is None:
             self.enable_docs = not self.is_production
         return self
+
+    @property
+    def config_problems(self) -> list[str]:
+        problems = []
+        if not self.session_secret:
+            problems.append("SESSION_SECRET is not set (32+ random characters); sign-in is disabled")
+        if self.is_production and not self.cron_secret:
+            problems.append("CRON_SECRET is not set; scheduled queue draining is rejected")
+        return problems
 
     @property
     def is_production(self) -> bool:

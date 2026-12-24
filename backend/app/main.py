@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
@@ -24,6 +25,8 @@ async def lifespan(_app: FastAPI):
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging()
+    for problem in settings.config_problems:
+        logging.getLogger("shopsphere.config").error("configuration problem: %s", problem)
     app = FastAPI(
         title="ShopSphere API",
         version="1.0.0",

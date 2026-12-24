@@ -195,3 +195,20 @@ def test_app_role_cannot_rewrite_ledgers_or_ddl(database):
                      "drop table shop.orders"):
             with pytest.raises(psycopg.errors.InsufficientPrivilege):
                 conn.execute(stmt)
+
+
+async def test_missing_session_secret_degrades_instead_of_crashing(client, monkeypatch):
+    """Production without SESSION_SECRET: catalogue works, sign-in is 503, readiness reports it."""
+    from app.config import Settings, get_settings
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("SESSION_SECRET", raising=False)
+    prod = Settings(_env_file=None)
+    assert prod.is_production and prod.session_secret is None
+    assert any("SESSION_SECRET" in p for p in prod.config_problems)
+
+    monkeypatch.setattr(get_settings(), "session_secret", None)
+    assert (await client.get(f"{API}/catalog/products")).status_code == 200
+    r = await client.post(f"{API}/auth/login", json={"email": "aarav.sharma@example.com", "password": "password123"})
+    assert r.status_code == 503 and r.json()["error"]["code"] == "auth_unconfigured"
+    ready = await client.get(f"{API}/health/ready")
+    assert ready.status_code == 503 and ready.json()["checks"]["config"]["ok"] is False
