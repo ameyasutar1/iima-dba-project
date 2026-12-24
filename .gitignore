@@ -48,3 +48,4 @@ package-lock.json
 # tooling caches
 .ruff_cache
 .pytest_cache
+.impeccable
