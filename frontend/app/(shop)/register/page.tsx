@@ -47,7 +47,7 @@ function RegisterForm() {
       <Card className="p-6">
         <form onSubmit={submit} className="space-y-6">
           {error ? <ErrorBox error={error} /> : null}
-          <fieldset className="grid gap-4 sm:grid-cols-2">
+          <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <legend className="mb-3 text-sm font-semibold text-zinc-900">About you</legend>
             <Field label="First name" error={fields.first_name}><Input required autoComplete="given-name" {...bind("first_name")} /></Field>
             <Field label="Last name" error={fields.last_name}><Input required autoComplete="family-name" {...bind("last_name")} /></Field>
@@ -57,7 +57,7 @@ function RegisterForm() {
               <Input type="password" required minLength={8} autoComplete="new-password" {...bind("password")} />
             </Field>
           </fieldset>
-          <fieldset className="grid gap-4 sm:grid-cols-2">
+          <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <legend className="mb-3 text-sm font-semibold text-zinc-900">Default delivery address</legend>
             <Field label="Address line 1" error={fields.line1} className="sm:col-span-2"><Input required autoComplete="address-line1" {...bind("line1")} /></Field>
             <Field label="Address line 2 (optional)" className="sm:col-span-2"><Input autoComplete="address-line2" {...bind("line2")} /></Field>

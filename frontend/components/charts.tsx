@@ -34,7 +34,7 @@ export function ChartFrame({ title, subtitle, data, format, children }: {
   return (
     <figure className="rounded-xl border border-zinc-200 bg-white shadow-xs">
       <figcaption className="flex items-start justify-between gap-3 border-b border-zinc-100 px-5 py-4">
-        <div>
+        <div className="min-w-0">
           <div className="font-semibold text-zinc-900">{title}</div>
           {subtitle && <div className="mt-0.5 text-sm text-zinc-500">{subtitle}</div>}
         </div>
@@ -48,7 +48,7 @@ export function ChartFrame({ title, subtitle, data, format, children }: {
           {table ? "Chart" : "Table"}
         </button>
       </figcaption>
-      <div className="p-5">
+      <div className="p-4 sm:p-5">
         {table ? (
           <table className="w-full text-sm">
             <thead>
@@ -89,7 +89,7 @@ export function ColumnChart({ data, format, axisFormat, height = 220 }: {
 
   return (
     <div className="flex gap-3" role="img" aria-label={data.map((d) => `${d.label}: ${format(d.value)}`).join(", ")}>
-      <div className="relative w-12 shrink-0 text-right text-[11px] text-zinc-500 num" style={{ height }}>
+      <div className="relative w-10 shrink-0 text-right text-[11px] text-zinc-500 num sm:w-12" style={{ height }}>
         {ticks.map((t) => (
           <span key={t} className="absolute right-0 -translate-y-1/2" style={{ bottom: `${(t / max) * 100}%` }}>
             {axisFormat(t)}
@@ -127,7 +127,8 @@ export function ColumnChart({ data, format, axisFormat, height = 220 }: {
                     style={{ height: `${h}%` }}
                   />
                   {hover === i && (
-                    <div className="pointer-events-none absolute z-20 -translate-y-full whitespace-nowrap rounded-md bg-zinc-900 px-2.5 py-1.5 text-xs text-white shadow-lg" style={{ bottom: `calc(${h}% + 8px)` }}>
+                    // Edge bars anchor their tooltip inward so it never runs off a phone screen.
+                    <div className={cn("pointer-events-none absolute z-20 -translate-y-full whitespace-nowrap rounded-md bg-zinc-900 px-2.5 py-1.5 text-xs text-white shadow-lg", i <= 1 ? "left-0" : i >= last - 1 ? "right-0" : "")} style={{ bottom: `calc(${h}% + 8px)` }}>
                       <div className="font-medium">{d.label}</div>
                       <div className="num">{format(d.value)}</div>
                       {d.hint && <div className="text-zinc-300">{d.hint}</div>}
@@ -139,8 +140,9 @@ export function ColumnChart({ data, format, axisFormat, height = 220 }: {
           </div>
         </div>
         <div className="mt-2 flex text-[11px] text-zinc-500">
-          {data.map((d) => (
-            <span key={d.label} className="flex-1 text-center">{d.label}</span>
+          {data.map((d, i) => (
+            // Narrow screens: label every other bar once there are too many to fit (hover/tap still names each).
+            <span key={d.label} className={cn("min-w-0 flex-1 whitespace-nowrap text-center", data.length > 6 && (last - i) % 2 === 1 && "invisible sm:visible")}>{d.label}</span>
           ))}
         </div>
       </div>
@@ -158,7 +160,7 @@ export function BarList({ data, format }: { data: Datum[]; format: (v: number) =
       {data.map((d, i) => (
         <li
           key={d.label}
-          className="relative grid grid-cols-[minmax(0,9rem)_1fr] items-center gap-3"
+          className="relative grid grid-cols-[minmax(0,6.5rem)_1fr] items-center gap-3 sm:grid-cols-[minmax(0,9rem)_1fr]"
           onMouseEnter={() => setHover(i)}
           onMouseLeave={() => setHover(null)}
           title={`${d.label}: ${format(d.value)} (${total ? Math.round((d.value / total) * 100) : 0}%)`}

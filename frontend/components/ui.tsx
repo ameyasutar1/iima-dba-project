@@ -144,7 +144,7 @@ export function Card({ className, children }: { className?: string; children: Re
 export function CardHeader({ title, subtitle, action }: { title: React.ReactNode; subtitle?: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-zinc-100 px-5 py-4">
-      <div>
+      <div className="min-w-0">
         <h2 className="font-semibold text-zinc-900">{title}</h2>
         {subtitle && <p className="mt-0.5 text-sm text-zinc-500">{subtitle}</p>}
       </div>
@@ -155,8 +155,8 @@ export function CardHeader({ title, subtitle, action }: { title: React.ReactNode
 
 export function PageTitle({ title, subtitle, action }: { title: string; subtitle?: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-4 sm:mb-6">
+      <div className="min-w-0">
         <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-zinc-500">{subtitle}</p>}
       </div>
@@ -214,7 +214,7 @@ export function SkeletonDashboard({ tiles = 4 }: { tiles?: number }) {
           <Card key={i} className="space-y-3 p-5"><div className="skeleton h-3 w-20" /><div className="skeleton h-7 w-28" /></Card>
         ))}
       </div>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {[0, 1].map((i) => (
           <Card key={i} className="space-y-3 p-5">
             <div className="skeleton h-4 w-32" />
@@ -230,11 +230,13 @@ export function SkeletonDashboard({ tiles = 4 }: { tiles?: number }) {
  * Side drawer on native <dialog>: focus moves in and is restored, Escape and
  * backdrop clicks close it, and it slides out before unmounting.
  */
-export function Drawer({ title, open, onClose, children, closeRef }: {
+export function Drawer({ title, open, onClose, children, closeRef, className }: {
   title: string;
   open: boolean;
   onClose: () => void;
   children: React.ReactNode;
+  /** Width override (defaults to max-w-lg; always full width on small phones). */
+  className?: string;
   /** Receives the animated close, for callers that close on success (save, submit). */
   closeRef?: React.RefObject<(() => void) | null>;
 }) {
@@ -268,16 +270,16 @@ export function Drawer({ title, open, onClose, children, closeRef }: {
   return (
     <dialog
       ref={ref}
-      className="drawer w-full max-w-lg overflow-y-auto"
+      className={cn("drawer w-full overflow-y-auto", className ?? "max-w-lg")}
       aria-label={title}
       onCancel={(e) => { e.preventDefault(); close(); }}
       onClick={(e) => { if (e.target === e.currentTarget) close(); }}
     >
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-100 bg-white/95 px-6 py-4 backdrop-blur">
-        <h2 className="font-semibold">{title}</h2>
-        <button onClick={close} className="rounded-md p-1 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900" aria-label="Close"><X className="size-5" /></button>
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-zinc-100 bg-white/95 px-4 py-3 backdrop-blur sm:px-6 sm:py-4">
+        <h2 className="min-w-0 truncate font-semibold">{title}</h2>
+        <button onClick={close} className="-mr-1 rounded-md p-2 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900" aria-label="Close"><X className="size-5" /></button>
       </div>
-      <div className="p-6">{children}</div>
+      <div className="p-4 sm:p-6">{children}</div>
     </dialog>
   );
 }

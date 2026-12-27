@@ -30,7 +30,26 @@ export default function CustomersPage() {
         {(["Platinum", "Gold", "Regular", "New"] as const).map((s) => <Badge key={s} tone={TONE[s]}>{s}: {counts[s] ?? 0}</Badge>)}
       </div>
       <Card className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-sm">
+        {/* Phones: one card per customer. */}
+        <ul className="divide-y divide-zinc-100 sm:hidden">
+          {data.data.map((c) => (
+            <li key={c.customer_id} className="px-4 py-3 text-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-medium">{c.customer_name}</div>
+                  <div className="truncate text-xs text-zinc-500">{c.email}</div>
+                </div>
+                <Badge tone={TONE[c.segment]}>{c.segment}</Badge>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
+                <span><span className="font-semibold text-zinc-900 num">{money(c.lifetime_value)}</span> lifetime</span>
+                <span className="num">{c.total_orders} order{c.total_orders === 1 ? "" : "s"}</span>
+                <span>Last {date(c.last_order_date)}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <table className="hidden w-full min-w-[720px] text-sm sm:table">
           <thead><tr className="border-b border-zinc-100 text-left text-xs uppercase tracking-wide text-zinc-500">
             <th className="px-5 py-2.5 font-medium">Customer</th><th className="px-3 py-2.5 font-medium">Segment</th><th className="px-3 py-2.5 text-right font-medium">Orders</th>
             <th className="px-3 py-2.5 text-right font-medium">Lifetime value</th><th className="px-3 py-2.5 font-medium">Last order</th><th className="px-5 py-2.5 font-medium">Member since</th>

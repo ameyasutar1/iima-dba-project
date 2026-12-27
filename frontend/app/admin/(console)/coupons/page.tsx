@@ -43,7 +43,7 @@ export default function CouponsPage() {
   return (
     <>
       <PageTitle title="Coupons" subtitle="Discount limits are enforced by CHECK constraints (0% < discount ≤ 90%, end ≥ start)" />
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_360px]">
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[700px] text-sm">
             <thead><tr className="border-b border-zinc-100 text-left text-xs uppercase tracking-wide text-zinc-500">

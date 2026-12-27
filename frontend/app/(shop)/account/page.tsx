@@ -46,7 +46,7 @@ function AccountView() {
 
   if (acc.isPending)
     return (
-      <div className="grid gap-6 lg:grid-cols-[340px_1fr]" role="status" aria-label="Loading account">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_1fr]" role="status" aria-label="Loading account">
         <div className="space-y-6">{[0, 1].map((i) => <Card key={i} className="space-y-3 p-5"><Skeleton className="h-5 w-40" /><SkeletonText lines={3} /></Card>)}</div>
         <Card className="space-y-3 p-5"><Skeleton className="h-5 w-32" /><SkeletonText lines={6} /></Card>
       </div>
@@ -56,7 +56,7 @@ function AccountView() {
   const next = SEGMENT_NEXT[stats.segment];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_1fr]">
       <div className="space-y-6">
         <Card className="p-5">
           <div className="text-lg font-semibold">{profile.first_name} {profile.last_name}</div>
@@ -86,7 +86,7 @@ function AccountView() {
         <Card>
           <CardHeader title="Address book" action={<Button size="sm" variant="secondary" onClick={() => setAdding((a) => !a)}><Plus className="size-4" aria-hidden /> Add address</Button>} />
           {adding && <AddressForm onDone={() => { setAdding(false); refresh(); }} />}
-          <ul className="grid gap-3 p-5 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
             {addresses.map((a) => (
               <li key={a.address_id} className={cn("rounded-lg border p-4 text-sm", a.is_default ? "border-brand-200 bg-brand-50/40" : "border-zinc-200")}>
                 <div className="flex items-center justify-between">
@@ -96,8 +96,8 @@ function AccountView() {
                 <p className="mt-1 text-zinc-600">{a.line1}{a.line2 ? `, ${a.line2}` : ""}<br />{a.city}, {a.state} {a.postal_code}</p>
                 {!a.is_default && (
                   <div className="mt-3 flex gap-3 text-xs">
-                    <button className="font-medium text-brand-700 hover:underline" onClick={() => makeDefault.mutate(a.address_id)}>Make default</button>
-                    <button className="inline-flex items-center gap-1 text-zinc-500 hover:text-red-700" onClick={() => remove.mutate(a.address_id)}><Trash2 className="size-3" aria-hidden />Delete</button>
+                    <button className="py-1.5 font-medium text-brand-700 hover:underline" onClick={() => makeDefault.mutate(a.address_id)}>Make default</button>
+                    <button className="inline-flex items-center gap-1 py-1.5 text-zinc-500 hover:text-red-700" onClick={() => remove.mutate(a.address_id)}><Trash2 className="size-3" aria-hidden />Delete</button>
                   </div>
                 )}
               </li>
@@ -140,7 +140,7 @@ function AddressForm({ onDone }: { onDone: () => void }) {
   });
   const bind = (k: "label" | "line1" | "line2" | "city" | "state" | "postal_code") => ({ value: f[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value }) });
   return (
-    <form className="grid gap-3 border-b border-zinc-100 p-5 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+    <form className="grid grid-cols-1 gap-3 border-b border-zinc-100 p-5 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <Field label="Label"><Input {...bind("label")} /></Field>
       <Field label="Address line 1"><Input required {...bind("line1")} /></Field>
       <Field label="Address line 2"><Input {...bind("line2")} /></Field>

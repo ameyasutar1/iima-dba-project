@@ -35,8 +35,8 @@ export default function AdminOrderPage() {
   return (
     <>
       <Link href="/admin/orders" transitionTypes={["nav-back"]} className="group mb-3 inline-flex items-center gap-1 text-sm text-zinc-500 transition-colors hover:text-zinc-800"><ArrowLeft className="size-4 transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden /> Orders</Link>
-      <PageTitle title={`Order #${o.order_id}`} subtitle={<>{o.customer_name} · {o.email} · placed {dateTime(o.order_date)} · <StatusBadge status={o.status} /></>} />
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <PageTitle title={`Order #${o.order_id}`} subtitle={<span className="break-words">{o.customer_name} · {o.email} · placed {dateTime(o.order_date)} · <StatusBadge status={o.status} /></span>} />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
           <Card>
             <CardHeader title="Update status" subtitle="The database enforces the life-cycle; illegal moves are rejected by trigger trg_orders_bu" />
@@ -46,12 +46,12 @@ export default function AdminOrderPage() {
               ) : (
                 <>
                   {next.includes("SHIPPED") && (
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <Field label="Carrier"><Input value={carrier} onChange={(e) => setCarrier(e.target.value)} /></Field>
                       <Field label="Tracking number" hint="Leave blank to generate one"><Input value={tracking} onChange={(e) => setTracking(e.target.value)} /></Field>
                     </div>
                   )}
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid gap-2 sm:flex sm:flex-wrap">
                     {next.map((s) => (
                       <Button key={s} variant={s === "CANCELLED" ? "danger" : "primary"} loading={move.isPending && move.variables === s}
                         onClick={() => (s !== "CANCELLED" || confirm("Cancel this order? Stock is restored and payment refunded.")) && move.mutate(s)}>
@@ -69,8 +69,8 @@ export default function AdminOrderPage() {
               <tbody className="divide-y divide-zinc-100">
                 {o.items.map((i) => (
                   <tr key={i.product_id}>
-                    <td className="px-5 py-2.5"><div className="font-medium">{i.name}</div><div className="font-mono text-xs text-zinc-500">{i.sku}</div></td>
-                    <td className="px-3 py-2.5 text-right text-zinc-600 num">{i.quantity} × {money(i.unit_price)}</td>
+                    <td className="px-5 py-2.5"><div className="font-medium">{i.name}</div><div className="font-mono text-xs text-zinc-500">{i.sku}<span className="font-sans sm:hidden"> · {i.quantity} × {money(i.unit_price)}</span></div></td>
+                    <td className="hidden px-3 py-2.5 text-right text-zinc-600 num sm:table-cell">{i.quantity} × {money(i.unit_price)}</td>
                     <td className="px-5 py-2.5 text-right font-medium num">{money(i.line_total)}</td>
                   </tr>
                 ))}

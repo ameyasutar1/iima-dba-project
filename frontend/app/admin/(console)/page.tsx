@@ -21,12 +21,12 @@ interface Dashboard {
 
 function Kpi({ label, value, sub, href, alert }: { label: string; value: string; sub?: string; href?: string; alert?: boolean }) {
   const body = (
-    <Card className="h-full p-5 transition-[box-shadow,border-color] duration-200 group-hover/tile:border-zinc-300 group-hover/tile:shadow-[var(--shadow-lift)]">
+    <Card className="h-full p-4 transition-[box-shadow,border-color] sm:p-5 duration-200 group-hover/tile:border-zinc-300 group-hover/tile:shadow-[var(--shadow-lift)]">
       <div className="flex items-center gap-1.5 text-sm text-zinc-500">
         {alert && <AlertTriangle className="size-3.5 text-amber-600" aria-label="Needs attention" />}
         {label}
       </div>
-      <div className="mt-1 text-2xl font-semibold tracking-tight num">{value}</div>
+      <div className="mt-1 text-xl font-semibold tracking-tight num sm:text-2xl">{value}</div>
       {sub && <div className="mt-0.5 text-xs text-zinc-500">{sub}</div>}
     </Card>
   );
@@ -42,7 +42,7 @@ export default function DashboardPage() {
   return (
     <>
       <PageTitle title="Dashboard" subtitle={<>Analytics snapshot refreshed {ago(d.data.analytics_as_of)} (materialized views) · counts are live</>} />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
         <Kpi label="Revenue" value={compactMoney(Number(kpi.revenue))} sub="excl. cancelled" />
         <Kpi label="This month" value={compactMoney(Number(kpi.revenue_mtd))} sub="month to date" />
         <Kpi label="Orders" value={num(kpi.orders)} sub={`AOV ${money0(kpi.aov)}`} />
@@ -51,7 +51,7 @@ export default function DashboardPage() {
         <Kpi label="Low stock" value={num(kpi.low_stock)} sub="at/below reorder level" href="/admin/inventory" alert={kpi.low_stock > 0} />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[1.4fr_1fr]">
         <ChartFrame
           title="Revenue by month"
           subtitle="Non-cancelled orders, store time (IST)"
@@ -69,19 +69,19 @@ export default function DashboardPage() {
         </ChartFrame>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <ChartFrame title="Orders by status" subtitle="In life-cycle order" data={by_status.map((s) => ({ label: statusLabel(s.status), value: s.n }))} format={(v) => num(v)}>
           <BarList data={by_status.map((s) => ({ label: statusLabel(s.status), value: s.n }))} format={(v) => num(v)} />
         </ChartFrame>
         <Card className="xl:col-span-2">
           <CardHeader title="Top products" subtitle="By revenue" />
           <table className="w-full text-sm">
-            <thead><tr className="border-b border-zinc-100 text-left text-xs uppercase tracking-wide text-zinc-500"><th className="px-5 py-2 font-medium">Product</th><th className="px-3 py-2 font-medium">Category</th><th className="px-3 py-2 text-right font-medium">Units</th><th className="px-5 py-2 text-right font-medium">Revenue</th></tr></thead>
+            <thead><tr className="border-b border-zinc-100 text-left text-xs uppercase tracking-wide text-zinc-500"><th className="px-5 py-2 font-medium">Product</th><th className="hidden px-3 py-2 font-medium sm:table-cell">Category</th><th className="px-3 py-2 text-right font-medium">Units</th><th className="px-5 py-2 text-right font-medium">Revenue</th></tr></thead>
             <tbody className="divide-y divide-zinc-100">
               {top_products.map((p) => (
                 <tr key={p.product_id}>
-                  <td className="px-5 py-2.5"><div className="font-medium">{p.name}</div><div className="font-mono text-xs text-zinc-500">{p.sku}</div></td>
-                  <td className="px-3 py-2.5 text-zinc-600">{p.category}</td>
+                  <td className="px-5 py-2.5"><div className="font-medium">{p.name}</div><div className="font-mono text-xs text-zinc-500">{p.sku}<span className="font-sans sm:hidden"> · {p.category}</span></div></td>
+                  <td className="hidden px-3 py-2.5 text-zinc-600 sm:table-cell">{p.category}</td>
                   <td className="px-3 py-2.5 text-right num">{p.units_sold}</td>
                   <td className="px-5 py-2.5 text-right font-medium num">{money0(p.revenue)}</td>
                 </tr>
@@ -91,18 +91,24 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[1.4fr_1fr]">
         <Card>
           <CardHeader title="Recent orders" action={<Link href="/admin/orders" transitionTypes={["lateral"]} className="text-sm font-medium text-brand-700 hover:underline">All orders</Link>} />
           <ul className="divide-y divide-zinc-100">
             {recent.map((o) => (
               <li key={o.order_id}>
-                <Link href={`/admin/orders/${o.order_id}`} transitionTypes={["nav-forward"]} className="flex items-center gap-4 px-5 py-2.5 text-sm transition-colors duration-150 hover:bg-zinc-50">
-                  <span className="w-12 font-medium">#{o.order_id}</span>
-                  <span className="min-w-0 flex-1 truncate">{o.customer_name} <span className="text-zinc-500">· {o.city}</span></span>
-                  <StatusBadge status={o.status} />
+                <Link href={`/admin/orders/${o.order_id}`} transitionTypes={["nav-forward"]} className="flex items-center gap-3 px-5 py-3 text-sm transition-colors duration-150 hover:bg-zinc-50 sm:gap-4 sm:py-2.5">
+                  <span className="w-12 shrink-0 font-medium">#{o.order_id}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{o.customer_name} <span className="hidden text-zinc-500 sm:inline">· {o.city}</span></span>
+                    <span className="block truncate text-xs text-zinc-500 sm:hidden">{o.city} · {dateTime(o.order_date)}</span>
+                  </span>
+                  <span className="hidden sm:contents"><StatusBadge status={o.status} /></span>
                   <span className="hidden shrink-0 whitespace-nowrap text-right text-zinc-500 sm:block">{dateTime(o.order_date)}</span>
-                  <span className="w-24 text-right font-medium num">{money(o.total)}</span>
+                  <span className="flex shrink-0 flex-col items-end gap-1 sm:w-24">
+                    <span className="font-medium num">{money(o.total)}</span>
+                    <span className="sm:hidden"><StatusBadge status={o.status} /></span>
+                  </span>
                 </Link>
               </li>
             ))}

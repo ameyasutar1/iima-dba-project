@@ -17,7 +17,7 @@ const FREE_SHIPPING = 999;
 
 function CartSkeleton() {
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_340px]" role="status" aria-label="Loading cart">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]" role="status" aria-label="Loading cart">
       <Card>
         <div className="border-b border-zinc-100 px-5 py-4"><Skeleton className="h-5 w-24" /></div>
         {[0, 1, 2].map((i) => (
@@ -83,7 +83,7 @@ function CartView() {
     );
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
       <Card>
         <CardHeader title={`${c.count} item${c.count === 1 ? "" : "s"}`} subtitle="Up to 20 of each item per order" />
         {c.issues.length > 0 && (
@@ -95,18 +95,18 @@ function CartView() {
         <ul>
           {c.items.map((i) => (
             <ViewTransition key={i.product_id} update="item" exit="item-exit" enter="item-enter" default="none">
-              <li className="flex gap-4 border-b border-zinc-100 bg-white px-5 py-4 last:border-0">
+              <li className="flex gap-3 border-b border-zinc-100 bg-white px-4 py-4 last:border-0 sm:gap-4 sm:px-5">
                 <Link href={`/product/${i.product_id}`} transitionTypes={["nav-forward"]} className="group/card shrink-0" tabIndex={-1} aria-hidden>
-                  <ProductArt category={i.category} seed={i.product_id} morphId={i.product_id} className="size-20 rounded-lg" iconClass="size-8" />
+                  <ProductArt category={i.category} seed={i.product_id} morphId={i.product_id} className="size-16 rounded-lg sm:size-20" iconClass="size-7 sm:size-8" />
                 </Link>
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <Link href={`/product/${i.product_id}`} transitionTypes={["nav-forward"]} className="font-medium transition-colors hover:text-brand-700">{i.name}</Link>
+                  <Link href={`/product/${i.product_id}`} transitionTypes={["nav-forward"]} className="line-clamp-2 font-medium leading-snug transition-colors hover:text-brand-700">{i.name}</Link>
                   <span className="text-sm text-zinc-500">{money(i.unit_price)} each</span>
-                  <div className="mt-auto flex items-center gap-3 pt-2">
+                  <div className="mt-auto flex items-center gap-2 pt-2 sm:gap-3">
                     <Select
                       value={i.quantity}
                       onChange={(e) => update.mutate({ product_id: i.product_id, quantity: Number(e.target.value) })}
-                      className="h-8 w-20"
+                      className="h-9 w-20 sm:h-8"
                       aria-label={`Quantity of ${i.name}`}
                       disabled={update.isPending}
                     >
@@ -114,13 +114,14 @@ function CartView() {
                     </Select>
                     <button
                       onClick={() => update.mutate({ product_id: i.product_id, quantity: 0 })}
-                      className="pressable inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm text-zinc-500 hover:bg-red-50 hover:text-red-700"
+                      className="pressable inline-flex items-center gap-1 rounded-md p-2 text-sm text-zinc-500 hover:bg-red-50 hover:text-red-700 sm:px-1.5 sm:py-1"
+                      aria-label={`Remove ${i.name}`}
                     >
-                      <Trash2 className="size-4" aria-hidden /> Remove
+                      <Trash2 className="size-4" aria-hidden /> <span className="hidden sm:inline">Remove</span>
                     </button>
                   </div>
                 </div>
-                <AnimatedMoney value={i.line_total} className="font-semibold" />
+                <AnimatedMoney value={i.line_total} className="shrink-0 font-semibold" />
               </li>
             </ViewTransition>
           ))}
@@ -148,6 +149,17 @@ function CartView() {
           Checkout <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
         </ButtonLink>
       </Card>
+
+      {/* Phones/tablets: subtotal and checkout stay in reach while scrolling the items. */}
+      <div className="mobile-bar flex items-center gap-4 lg:hidden">
+        <div className="min-w-0">
+          <div className="text-xs text-zinc-500">Subtotal · {c.count} item{c.count === 1 ? "" : "s"}</div>
+          <AnimatedMoney value={c.subtotal} className="text-lg font-semibold tracking-tight" />
+        </div>
+        <ButtonLink href="/checkout" transitionTypes={["nav-forward"]} size="lg" className="ml-auto flex-1 sm:max-w-xs">
+          Checkout <ArrowRight className="size-4" aria-hidden />
+        </ButtonLink>
+      </div>
     </div>
   );
 }

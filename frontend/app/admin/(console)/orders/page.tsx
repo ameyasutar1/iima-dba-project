@@ -38,9 +38,11 @@ function Orders() {
     <>
       <PageTitle title="Orders" subtitle="Move orders through PENDING → CONFIRMED → SHIPPED → DELIVERED" />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1 rounded-lg bg-zinc-100 p-1" role="tablist">
+        {/* Phones: the status tabs swipe sideways instead of wrapping onto three lines. */}
+        <div className="no-scrollbar -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 sm:mx-0 sm:w-auto sm:max-w-full sm:px-0">
+        <div className="flex w-max gap-1 rounded-lg bg-zinc-100 p-1 sm:w-auto sm:flex-wrap" role="tablist">
           {TABS.map((t) => (
-            <button key={t || "all"} role="tab" aria-selected={status === t} onClick={() => set({ status: t })} className={cn("relative rounded-md px-3 py-1.5 text-sm transition-colors duration-150", status === t ? "font-medium text-zinc-900" : "text-zinc-600 hover:text-zinc-900")}>
+            <button key={t || "all"} role="tab" aria-selected={status === t} onClick={() => set({ status: t })} className={cn("relative shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-sm transition-colors duration-150 sm:py-1.5", status === t ? "font-medium text-zinc-900" : "text-zinc-600 hover:text-zinc-900")}>
               {status === t && (
                 <ViewTransition name="orders-tab-pill" share="indicator" default="none">
                   <span className="absolute inset-0 rounded-md bg-white shadow-sm" aria-hidden />
@@ -50,15 +52,36 @@ function Orders() {
             </button>
           ))}
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); set({ q: search.trim() }); }} className="relative w-72">
+        </div>
+        <form onSubmit={(e) => { e.preventDefault(); set({ q: search.trim() }); }} className="relative w-full sm:w-72">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Order #, customer or email" className="pl-9" aria-label="Search orders" />
+          <Input type="search" enterKeyHint="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Order #, customer or email" className="pl-9" aria-label="Search orders" />
         </form>
       </div>
       {data.isError ? <ErrorBox error={data.error} /> : data.isPending ? <SkeletonTable cols={6} /> : (
         <>
           <Card className={cn("overflow-x-auto transition-opacity duration-200", data.isPlaceholderData && "opacity-60")}>
-            <table className="w-full min-w-[760px] text-sm">
+            {/* Phones: one tappable card per order. */}
+            <ul className="divide-y divide-zinc-100 sm:hidden">
+              {data.data.items.map((o) => (
+                <li key={o.order_id}>
+                  <Link href={`/admin/orders/${o.order_id}`} transitionTypes={["nav-forward"]} className="block px-4 py-3 text-sm transition-colors active:bg-zinc-50">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="font-medium">#{o.order_id} <span className="font-normal text-zinc-500">· {dateTime(o.order_date)}</span></span>
+                      <span className="shrink-0 font-semibold num">{money(o.total)}</span>
+                    </div>
+                    <div className="mt-0.5 truncate text-zinc-600">{o.customer_name} <span className="text-zinc-400">· {o.city}, {o.state}</span></div>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <StatusBadge status={o.status} />
+                      <span className="text-xs text-zinc-500">{o.payment_method}</span>
+                      <PaymentBadge status={o.payment_status} />
+                      <span className="ml-auto text-xs text-zinc-500">{o.item_count} item{o.item_count === 1 ? "" : "s"}</span>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <table className="hidden w-full min-w-[760px] text-sm sm:table">
               <thead><tr className="border-b border-zinc-100 text-left text-xs uppercase tracking-wide text-zinc-500">
                 <th className="px-5 py-2.5 font-medium">Order</th><th className="px-3 py-2.5 font-medium">Customer</th><th className="px-3 py-2.5 font-medium">Status</th>
                 <th className="px-3 py-2.5 font-medium">Payment</th><th className="px-3 py-2.5 text-right font-medium">Items</th><th className="px-5 py-2.5 text-right font-medium">Total</th>

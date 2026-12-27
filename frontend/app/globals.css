@@ -58,6 +58,51 @@
 body {
   @apply bg-zinc-50 text-zinc-900 antialiased;
   font-feature-settings: "cv11", "ss01";
+  /* Controls carry their own press feedback; drop the grey tap flash on iOS/Android. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------------------------------------------------------------- touch screens */
+/* iOS Safari zooms the page into any field under 16px. Unlayered, so it wins over
+   the text-sm utilities on inputs without touching their desktop size. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* Swipeable rows (category chips, tabs) scroll without a visible bar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Phone/tablet action bar pinned to the bottom edge, clear of the iPhone home
+   indicator. From lg up it is an ordinary element: add lg:hidden to drop it,
+   or leave it to sit inline. The page gets matching bottom room so the bar
+   never covers the footer. */
+@layer components {
+  @media (width < 64rem) {
+    .mobile-bar {
+      position: fixed;
+      inset-inline: 0;
+      bottom: 0;
+      z-index: 30;
+      border-top: 1px solid var(--color-zinc-200);
+      background: rgb(255 255 255 / 0.94);
+      backdrop-filter: blur(20px) saturate(1.5);
+      box-shadow: 0 -8px 24px -14px rgb(24 24 27 / 0.22);
+      padding: 0.75rem max(1rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom))
+        max(1rem, env(safe-area-inset-left));
+    }
+    body:has(.mobile-bar) {
+      padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    }
+  }
 }
 
 /* ---------------------------------------------------------------- browser surfaces */
@@ -220,9 +265,10 @@ dialog.drawer {
   height: 100dvh;
   max-height: 100dvh;
   border: 0;
-  padding: 0;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
   background: white;
   box-shadow: var(--shadow-pop);
+  overscroll-behavior: contain;
 }
 dialog.drawer[open] {
   animation: drawer-in 340ms var(--ease-out-expo);

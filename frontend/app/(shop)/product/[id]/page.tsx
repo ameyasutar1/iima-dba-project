@@ -56,25 +56,25 @@ function ProductView() {
 
   if (!p) {
     return (
-      <div className="space-y-10" role="status" aria-label="Loading product">
+      <div className="space-y-6 sm:space-y-10" role="status" aria-label="Loading product">
         <Skeleton className="h-4 w-56" />
-        <div className="grid gap-10 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 sm:gap-10 lg:grid-cols-2">
           {head ? (
-            <ProductArt category={head.category} seed={head.product_id} morphId={pid} className="aspect-square rounded-2xl" iconClass="size-40" />
+            <ProductArt category={head.category} seed={head.product_id} morphId={pid} className="aspect-[4/3] rounded-2xl sm:aspect-square" iconClass="size-28 sm:size-40" />
           ) : (
-            <Skeleton className="aspect-square rounded-2xl" />
+            <Skeleton className="aspect-[4/3] rounded-2xl sm:aspect-square" />
           )}
           <div className="flex flex-col gap-5">
             {head ? (
               <div>
                 <div className="text-sm text-zinc-500">SKU <span className="font-mono">{head.sku}</span></div>
-                <h1 className="mt-1 text-3xl font-semibold tracking-tight">{head.name}</h1>
+                <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{head.name}</h1>
                 <div className="mt-2"><Stars value={head.avg_rating} count={head.n_reviews} size="md" /></div>
               </div>
             ) : (
               <div className="space-y-3"><Skeleton className="h-4 w-40" /><Skeleton className="h-9 w-3/4" /><Skeleton className="h-4 w-32" /></div>
             )}
-            {head ? <div className="text-3xl font-semibold num">{money(head.unit_price)}</div> : <Skeleton className="h-9 w-32" />}
+            {head ? <div className="text-2xl font-semibold num sm:text-3xl">{money(head.unit_price)}</div> : <Skeleton className="h-9 w-32" />}
             <SkeletonText lines={3} />
             <Skeleton className="h-12 w-full" />
           </div>
@@ -97,8 +97,8 @@ function ProductView() {
   const related = p.related.map((r) => ({ ...r, note: "", morphId: claim(r.product_id) }));
 
   return (
-    <div className="space-y-12">
-      <nav className="flex items-center gap-1 text-sm text-zinc-500" aria-label="Breadcrumb">
+    <div className="space-y-8 sm:space-y-12">
+      <nav className="flex flex-wrap items-center gap-1 text-sm text-zinc-500" aria-label="Breadcrumb">
         <Link href="/" transitionTypes={["nav-back"]} className="transition-colors hover:text-zinc-800">Home</Link>
         {p.parent_category && (
           <>
@@ -110,15 +110,15 @@ function ProductView() {
         <Link href={`/?category=${p.category_id}`} transitionTypes={["nav-back"]} className="transition-colors hover:text-zinc-800">{p.category}</Link>
       </nav>
 
-      <div className="grid gap-10 lg:grid-cols-2">
-        <ProductArt ref={art} category={p.category} seed={p.product_id} morphId={pid} className="aspect-square rounded-2xl" iconClass="size-40" />
-        <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-1 gap-6 sm:gap-10 lg:grid-cols-2">
+        <ProductArt ref={art} category={p.category} seed={p.product_id} morphId={pid} className="aspect-[4/3] rounded-2xl sm:aspect-square" iconClass="size-28 sm:size-40" />
+        <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
           <div>
             <div className="text-sm text-zinc-500">SKU <span className="font-mono">{p.sku}</span>{p.supplier ? ` · supplied by ${p.supplier}` : ""}</div>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight">{p.name}</h1>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{p.name}</h1>
             <div className="mt-2"><Stars value={p.avg_rating} count={p.n_reviews} size="md" /></div>
           </div>
-          <div className="text-3xl font-semibold num">{money(p.unit_price)}</div>
+          <div className="text-2xl font-semibold num sm:text-3xl">{money(p.unit_price)}</div>
           {p.description && <p className="max-w-prose leading-relaxed text-zinc-700 animate-fade-in">{p.description}</p>}
 
           <div className={cn("flex items-center gap-2 text-sm font-medium", p.stock_qty === 0 ? "text-red-600" : p.stock_qty <= p.reorder_level ? "text-amber-700" : "text-green-700")}>
@@ -127,7 +127,8 @@ function ProductView() {
           </div>
 
           {p.stock_qty > 0 && (
-            <div className="flex items-center gap-3">
+            // Below lg this row is pinned to the bottom of the screen so "Add to cart" is always in reach.
+            <div className="mobile-bar flex items-center gap-3">
               <div className="flex items-center rounded-lg border border-zinc-300 bg-white shadow-xs">
                 <button className="pressable rounded-l-lg p-3 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 disabled:pointer-events-none disabled:opacity-40" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="Decrease quantity"><Minus className="size-4" /></button>
                 <span className="w-10 overflow-hidden text-center font-medium" aria-live="polite" aria-label={`Quantity ${qty}`}><RollingCount value={qty} /></span>
@@ -153,7 +154,7 @@ function ProductView() {
         </section>
       )}
 
-      <section className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
         <Card>
           <CardHeader title={`Reviews (${reviews.data?.length ?? 0})`} subtitle="Only customers who received this product can review it" />
           {reviews.isPending ? (

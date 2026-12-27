@@ -85,11 +85,11 @@ function Checkout() {
   const q = quote.data;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">
       <div className="space-y-6">
         <Card>
           <CardHeader title="1. Delivery address" action={<Link href="/account" className="text-sm font-medium text-brand-700 hover:underline">Manage</Link>} />
-          <div className="grid gap-3 p-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5">
             {addresses.map((a) => (
               <Option key={a.address_id} id={String(a.address_id)} name="address-indicator" selected={addressId === a.address_id} onSelect={() => setAddressId(a.address_id)} group="address">
                 <div className="font-medium">{a.label}{a.is_default && <span className="ml-2 text-xs font-normal text-zinc-500">default</span>}</div>
@@ -101,7 +101,7 @@ function Checkout() {
 
         <Card>
           <CardHeader title="2. Payment" subtitle="Payment is simulated - no real money moves" />
-          <div className="grid gap-3 p-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5">
             {METHODS.map((m) => (
               <Option key={m.id} id={m.id} name="method-indicator" selected={method === m.id} onSelect={() => setMethod(m.id)} group="method" className="flex items-start gap-3">
                 <m.icon className={cn("mt-0.5 size-5 transition-colors duration-200", method === m.id ? "text-brand-600" : "text-zinc-500")} aria-hidden />
@@ -113,15 +113,15 @@ function Checkout() {
 
         <Card>
           <CardHeader title="3. Coupon" />
-          <div className="space-y-3 p-5">
+          <div className="space-y-3 p-4 sm:p-5">
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setCoupon(couponInput.trim().toUpperCase() || null); }}>
-              <Input value={couponInput} onChange={(e) => setCouponInput(e.target.value)} placeholder="Enter coupon code" className="uppercase" aria-label="Coupon code" />
+              <Input value={couponInput} onChange={(e) => setCouponInput(e.target.value)} placeholder="Enter coupon code" className="uppercase" aria-label="Coupon code" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" />
               <Button type="submit" variant="secondary">Apply</Button>
             </form>
             {coupons.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {coupons.map((c) => (
-                  <button key={c.code} onClick={() => { setCouponInput(c.code); setCoupon(c.code); }} className={cn("pressable inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs", coupon === c.code ? "border-brand-500 bg-brand-50 text-brand-800" : "border-dashed border-zinc-300 text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50")}>
+                  <button key={c.code} onClick={() => { setCouponInput(c.code); setCoupon(c.code); }} className={cn("pressable inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs sm:py-1", coupon === c.code ? "border-brand-500 bg-brand-50 text-brand-800" : "border-dashed border-zinc-300 text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50")}>
                     {coupon === c.code ? <Check className="size-3 animate-pop-in" aria-hidden /> : <Tag className="size-3" aria-hidden />}
                     <span className="font-mono font-semibold">{c.code}</span> · {Number(c.discount_pct)}% off{Number(c.min_order_amt) > 0 ? ` over ${money(c.min_order_amt)}` : ""}
                   </button>
@@ -161,12 +161,25 @@ function Checkout() {
               <div className="flex justify-between border-t border-zinc-200 pt-2 text-base font-semibold"><span>Total</span><AnimatedMoney value={q.total} /></div>
             </div>
           )}
-          <Button size="lg" className="mt-4 w-full" disabled={!addressId || !q} loading={place.isPending} onClick={() => place.mutate()}>
-            {!place.isPending && <Lock className="size-4" aria-hidden />} Place order{q && <> · <AnimatedMoney value={q.total} /></>}
-          </Button>
+          {/* Phones/tablets use the pinned bar below instead. */}
+          <div className="hidden lg:block">
+            <Button size="lg" className="mt-4 w-full" disabled={!addressId || !q} loading={place.isPending} onClick={() => place.mutate()}>
+              {!place.isPending && <Lock className="size-4" aria-hidden />} Place order{q && <> · <AnimatedMoney value={q.total} /></>}
+            </Button>
+          </div>
           <p className="pt-2 text-center text-xs text-zinc-500">Stock is reserved atomically when you place the order.</p>
         </div>
       </Card>
+
+      <div className="mobile-bar flex items-center gap-4 lg:hidden">
+        <div className="min-w-0">
+          <div className="text-xs text-zinc-500">Total incl. GST</div>
+          {q ? <AnimatedMoney value={q.total} className="text-lg font-semibold tracking-tight" /> : <Skeleton className="mt-1 h-6 w-24" />}
+        </div>
+        <Button size="lg" className="ml-auto flex-1 sm:max-w-xs" disabled={!addressId || !q} loading={place.isPending} onClick={() => place.mutate()}>
+          {!place.isPending && <Lock className="size-4" aria-hidden />} Place order
+        </Button>
+      </div>
     </div>
   );
 }
@@ -216,12 +229,12 @@ function Option({ id, name, group, selected, onSelect, className, children }: {
 
 function CheckoutSkeleton() {
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]" role="status" aria-label="Loading checkout">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]" role="status" aria-label="Loading checkout">
       <div className="space-y-6">
         {[2, 4].map((n, i) => (
           <Card key={i} className="space-y-4 p-5">
             <Skeleton className="h-5 w-40" />
-            <div className="grid gap-3 sm:grid-cols-2">{Array.from({ length: n }, (_, j) => <Skeleton key={j} className="h-20" />)}</div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{Array.from({ length: n }, (_, j) => <Skeleton key={j} className="h-20" />)}</div>
           </Card>
         ))}
       </div>

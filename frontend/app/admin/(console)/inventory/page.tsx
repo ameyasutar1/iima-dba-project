@@ -20,17 +20,17 @@ export default function InventoryPage() {
   return (
     <>
       <PageTitle title="Inventory" subtitle="Stock ledger written by triggers and procedures - products.stock_qty always equals the sum of its ledger rows" />
-      <Card className="mb-6">
+      <Card className="mb-6 overflow-x-auto">
         <CardHeader title="Reorder list" subtitle="v_low_stock: active products at or below their reorder level" />
         {inv.data.low_stock.length === 0 ? <p className="px-5 py-6 text-sm text-zinc-500">Nothing to reorder.</p> : (
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[520px] text-sm">
             <thead><tr className="border-b border-zinc-100 text-left text-xs uppercase tracking-wide text-zinc-500"><th className="px-5 py-2 font-medium">Product</th><th className="px-3 py-2 text-right font-medium">Stock / reorder</th><th className="px-5 py-2 font-medium">Supplier</th></tr></thead>
             <tbody className="divide-y divide-zinc-100">
               {inv.data.low_stock.map((p) => (
                 <tr key={p.product_id}>
                   <td className="px-5 py-2.5"><div className="font-medium">{p.name}</div><div className="font-mono text-xs text-zinc-500">{p.sku}</div></td>
                   <td className="px-3 py-2.5 text-right num"><span className={cn("font-semibold", p.stock_qty === 0 ? "text-red-700" : "text-amber-700")}>{p.stock_qty}</span> / {p.reorder_level}</td>
-                  <td className="px-5 py-2.5">{p.supplier ?? "-"} {p.supplier_email && <a className="text-brand-700 hover:underline" href={`mailto:${p.supplier_email}`}>{p.supplier_email}</a>}</td>
+                  <td className="px-5 py-2.5"><div>{p.supplier ?? "-"}</div>{p.supplier_email && <a className="break-all text-xs text-brand-700 hover:underline" href={`mailto:${p.supplier_email}`}>{p.supplier_email}</a>}</td>
                 </tr>
               ))}
             </tbody>

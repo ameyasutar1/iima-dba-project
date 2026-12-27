@@ -28,14 +28,15 @@ function CategoryButton({ active, onClick, children, child }: { active: boolean;
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative shrink-0 rounded-lg text-left text-sm transition-colors duration-150 lg:w-full",
-        child ? "px-3 py-1.5 lg:pl-7" : "px-3 py-2",
-        active ? "font-medium text-brand-700" : child ? "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900" : "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900",
+        "relative shrink-0 whitespace-nowrap rounded-full border text-left text-sm transition-colors duration-150 lg:w-full lg:whitespace-normal lg:rounded-lg lg:border-0",
+        child ? "px-3 py-1.5 lg:pl-7" : "px-3.5 py-1.5 lg:px-3 lg:py-2",
+        active ? "border-transparent font-medium text-brand-700" : "border-zinc-200 bg-white lg:bg-transparent",
+        !active && (child ? "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900" : "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900"),
       )}
     >
       {active && (
         <ViewTransition name="category-pill" share="indicator" default="none">
-          <span className="absolute inset-0 rounded-lg bg-brand-50 ring-1 ring-inset ring-brand-100" aria-hidden />
+          <span className="absolute inset-0 rounded-full bg-brand-50 ring-1 ring-inset ring-brand-200 lg:rounded-lg lg:ring-brand-100" aria-hidden />
         </ViewTransition>
       )}
       <span className="relative">{children}</span>
@@ -78,10 +79,11 @@ function Catalog() {
   const active = cats.data?.find((c) => c.category_id === category);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[220px_1fr]">
-      <aside className="lg:sticky lg:top-24 lg:self-start">
-        <h2 className="mb-3 px-3 text-xs font-medium text-zinc-500">Categories</h2>
-        <nav className="flex gap-1 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible" aria-label="Categories">
+    <div className="grid grid-cols-1 gap-5 sm:gap-8 lg:grid-cols-[220px_1fr]">
+      <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+        <h2 className="mb-3 hidden px-3 text-xs font-medium text-zinc-500 lg:block">Categories</h2>
+        {/* Phones/tablets: one swipeable row of chips that runs to the screen edges. */}
+        <nav className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0 lg:pb-0" aria-label="Categories">
           <CategoryButton active={!category} onClick={() => set({ category: null })}>All products</CategoryButton>
           {roots.map((root) => (
             <div key={root.category_id} className="contents lg:block">
@@ -98,10 +100,10 @@ function Catalog() {
         </nav>
       </aside>
 
-      <section>
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
+      <section className="min-w-0">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-5">
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
               {q ? <>Results for “{q}”</> : active ? active.name : "All products"}
             </h1>
             <p className="mt-1 min-h-5 text-sm text-zinc-500">
@@ -109,12 +111,12 @@ function Catalog() {
               {active?.description ? ` · ${active.description}` : ""}
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap text-sm text-zinc-700">
+          <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
+            <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap py-2 text-sm text-zinc-700">
               <input type="checkbox" checked={inStock} onChange={(e) => set({ in_stock: e.target.checked ? "1" : null })} className="size-4 cursor-pointer rounded accent-brand-500" />
               In stock
             </label>
-            <Select value={sort} onChange={(e) => set({ sort: e.target.value })} className="w-48" aria-label="Sort by">
+            <Select value={sort} onChange={(e) => set({ sort: e.target.value })} className="w-44 sm:w-48" aria-label="Sort by">
               {SORTS.filter(([k]) => k !== "relevance" || q).map(([k, label]) => (
                 <option key={k} value={k}>{label}</option>
               ))}
@@ -137,7 +139,7 @@ function Catalog() {
           <>
             <ul
               className={cn(
-                "grid grid-cols-1 gap-5 transition-opacity duration-200 sm:grid-cols-2 xl:grid-cols-3",
+                "grid grid-cols-2 gap-3 transition-opacity duration-200 sm:gap-5 xl:grid-cols-3",
                 products.isPlaceholderData && "opacity-60",
               )}
               aria-busy={products.isFetching}
@@ -160,16 +162,16 @@ function Catalog() {
 
 function CatalogSkeleton() {
   return (
-    <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Loading products">
+    <ul className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3" role="status" aria-label="Loading products">
       {Array.from({ length: 6 }, (_, i) => (
         <li key={i} className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
           <Skeleton className="aspect-[4/3] rounded-none" />
-          <div className="space-y-3 p-4">
+          <div className="space-y-3 p-3 sm:p-4">
             <Skeleton className="h-4 w-3/4" />
             <Skeleton className="h-3 w-1/3" />
-            <div className="flex items-end justify-between pt-3">
+            <div className="flex flex-col gap-2 pt-3 sm:flex-row sm:items-end sm:justify-between">
               <Skeleton className="h-6 w-20" />
-              <Skeleton className="h-8 w-16" />
+              <Skeleton className="h-10 w-full sm:h-8 sm:w-16" />
             </div>
           </div>
         </li>
@@ -206,27 +208,27 @@ function ProductTile({ p }: { p: ProductCard }) {
       <Link href={href} transitionTypes={["nav-forward"]} className="block" tabIndex={-1} aria-hidden>
         <ProductArt ref={art} category={p.category} seed={p.product_id} morphId={p.product_id} className="aspect-[4/3]" />
       </Link>
-      <div className="flex flex-1 flex-col gap-1.5 p-4">
-        <h3 className="font-medium leading-snug">
+      <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">
+        <h3 className="line-clamp-2 text-sm font-medium leading-snug sm:text-base">
           <Link href={href} transitionTypes={["nav-forward"]} className="text-zinc-900 transition-colors after:absolute after:inset-0 after:content-[''] group-hover/card:text-brand-700">
             {p.name}
           </Link>
         </h3>
         <div className="flex items-center gap-2 text-xs text-zinc-500">
           <Stars value={p.avg_rating} count={p.n_reviews} />
-          <span aria-hidden>·</span>
-          <span>{p.category}</span>
+          <span className="hidden sm:inline" aria-hidden>·</span>
+          <span className="hidden truncate sm:inline">{p.category}</span>
         </div>
-        <div className="mt-auto flex items-end justify-between pt-3">
+        {/* Phones: price above a full-width button; wider: side by side. */}
+        <div className="mt-auto flex flex-col gap-2 pt-2 sm:flex-row sm:items-end sm:justify-between sm:pt-3">
           <div>
-            <div className="text-lg font-semibold tracking-tight num">{money0(p.unit_price)}</div>
+            <div className="text-base font-semibold tracking-tight num sm:text-lg">{money0(p.unit_price)}</div>
             <div className={cn("text-xs", p.stock_qty === 0 ? "text-red-600" : low ? "text-amber-700" : "text-zinc-500")}>
               {p.stock_qty === 0 ? "Out of stock" : low ? `Only ${p.stock_qty} left` : "In stock"}
             </div>
           </div>
           <Button
-            size="sm"
-            className="relative z-10"
+            className="relative z-10 w-full sm:h-8 sm:w-auto sm:px-3"
             disabled={p.stock_qty === 0}
             loading={add.isPending && add.variables?.product_id === p.product_id}
             onClick={onAdd}

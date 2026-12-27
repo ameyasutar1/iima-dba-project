@@ -79,7 +79,7 @@ function SearchBox() {
   return (
     <form
       role="search"
-      className="group/search relative w-full max-w-xl"
+      className="group/search relative w-full sm:max-w-xl"
       onSubmit={(e) => {
         e.preventDefault();
         go(active >= 0 ? suggestions[active]?.product_id : undefined);
@@ -94,13 +94,16 @@ function SearchBox() {
         onFocus={() => suggestions.length && setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 120)}
         placeholder="Search phones, books, shoes..."
+        type="search"
+        enterKeyHint="search"
+        autoComplete="off"
         aria-label="Search products"
         role="combobox"
         aria-expanded={showList}
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-        className="h-10 w-full rounded-full border border-zinc-200 bg-zinc-100/70 pl-10 pr-12 text-sm transition-[background-color,border-color,box-shadow] duration-200 placeholder:text-zinc-400 hover:border-zinc-300 focus:border-brand-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100"
+        className="h-10 w-full appearance-none rounded-full border border-zinc-200 bg-zinc-100/70 pl-10 pr-4 text-sm sm:pr-12 [&::-webkit-search-cancel-button]:hidden transition-[background-color,border-color,box-shadow] duration-200 placeholder:text-zinc-400 hover:border-zinc-300 focus:border-brand-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-100"
       />
       <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-zinc-200 bg-white px-1.5 font-sans text-[11px] text-zinc-400 transition-opacity group-focus-within/search:opacity-0 sm:block">/</kbd>
       {showList && (
@@ -152,7 +155,7 @@ function CartButton({ count }: { count: number }) {
       href="/cart"
       data-cart-target
       transitionTypes={["nav-forward"]}
-      className="relative rounded-lg p-2 text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+      className="relative rounded-lg p-2.5 text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
       aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}
     >
       <ShoppingCart className="size-5" aria-hidden />
@@ -171,6 +174,18 @@ export function SiteHeader() {
   const router = useRouter();
   const [menu, setMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const menuRoot = useRef<HTMLDivElement>(null);
+
+  // iOS Safari never focuses a tapped button, so blur alone can't close the menu:
+  // close it on any tap outside instead.
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (e: PointerEvent) => {
+      if (!menuRoot.current?.contains(e.target as Node)) setMenu(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [menu]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);
@@ -193,30 +208,32 @@ export function SiteHeader() {
         scrolled ? "border-zinc-200/80 shadow-[0_6px_20px_-12px_rgb(24_24_27/0.18)]" : "border-transparent",
       )}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
+      {/* Phones: logo + account/cart on one row, full-width search beneath. sm+: one row. */}
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-[max(1rem,env(safe-area-inset-left))] py-2 sm:h-16 sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-0">
         <Link href="/" transitionTypes={["nav-back"]} className="group flex shrink-0 items-center gap-2 font-semibold tracking-tight">
           <span className="flex size-8 items-center justify-center rounded-lg bg-brand-500 text-white shadow-[0_2px_6px_-1px_rgb(37_125_224/0.5)] transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:-rotate-6">
             <ShoppingBag className="size-4" aria-hidden />
           </span>
-          <span className="hidden sm:inline">ShopSphere</span>
+          <span>ShopSphere</span>
         </Link>
-        <div className="flex flex-1 justify-center">
+        <div className="order-last flex basis-full justify-center sm:order-none sm:flex-1 sm:basis-auto">
           <Suspense>
             <SearchBox />
           </Suspense>
         </div>
-        <nav className="flex shrink-0 items-center gap-1">
+        <nav className="ml-auto flex shrink-0 items-center gap-1 sm:ml-0">
           {me?.authenticated ? (
             <>
               <Link href="/orders" transitionTypes={["nav-forward"]} className="hidden items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900 md:flex">
                 <Package className="size-4" aria-hidden /> Orders
               </Link>
-              <div className="relative">
+              <div className="relative" ref={menuRoot}>
                 <button
                   onClick={() => setMenu((m) => !m)}
                   onBlur={() => setTimeout(() => setMenu(false), 150)}
                   onKeyDown={(e) => e.key === "Escape" && setMenu(false)}
-                  className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900", menu && "bg-zinc-100")}
+                  aria-label={`Account menu for ${me.first_name}`}
+                  className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900", menu && "bg-zinc-100")}
                   aria-expanded={menu}
                   aria-haspopup="menu"
                 >
@@ -224,10 +241,10 @@ export function SiteHeader() {
                 </button>
                 {menu && (
                   <div role="menu" className="absolute right-0 top-11 w-48 origin-top-right animate-pop-in overflow-hidden rounded-2xl border border-zinc-200 bg-white p-1.5 text-sm shadow-[var(--shadow-pop)]">
-                    <Link role="menuitem" href="/account" transitionTypes={["nav-forward"]} className="block rounded-xl px-3 py-2 transition-colors hover:bg-zinc-100">My account</Link>
-                    <Link role="menuitem" href="/orders" transitionTypes={["nav-forward"]} className="block rounded-xl px-3 py-2 transition-colors hover:bg-zinc-100">My orders</Link>
+                    <Link role="menuitem" href="/account" transitionTypes={["nav-forward"]} onClick={() => setMenu(false)} className="block rounded-xl px-3 py-2.5 transition-colors hover:bg-zinc-100 sm:py-2">My account</Link>
+                    <Link role="menuitem" href="/orders" transitionTypes={["nav-forward"]} onClick={() => setMenu(false)} className="block rounded-xl px-3 py-2.5 transition-colors hover:bg-zinc-100 sm:py-2">My orders</Link>
                     <div className="my-1 h-px bg-zinc-100" />
-                    <button role="menuitem" onClick={logout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-red-700 transition-colors hover:bg-red-50">
+                    <button role="menuitem" onClick={() => { setMenu(false); logout(); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-red-700 sm:py-2 transition-colors hover:bg-red-50">
                       <LogOut className="size-4" aria-hidden /> Sign out
                     </button>
                   </div>
@@ -235,7 +252,7 @@ export function SiteHeader() {
               </div>
             </>
           ) : (
-            <Link href="/login" transitionTypes={["nav-forward"]} className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900">Sign in</Link>
+            <Link href="/login" transitionTypes={["nav-forward"]} className="rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900">Sign in</Link>
           )}
           <CartButton count={me?.cart_count ?? 0} />
         </nav>

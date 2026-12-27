@@ -75,7 +75,7 @@ export default function SystemPage() {
         )}
       />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {mainQueues.map((q) => {
           const d = dlqLen(q.queue_name);
           return (
@@ -91,7 +91,7 @@ export default function SystemPage() {
         })}
       </div>
 
-      <div className="mb-6 grid gap-6 lg:grid-cols-3">
+      <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card>
           <CardHeader title={<span className="inline-flex items-center gap-2"><Zap className="size-4 text-brand-600" aria-hidden /> Cache</span>} />
           <dl className="grid grid-cols-2 gap-y-2 px-5 pb-5 text-sm">
@@ -141,7 +141,7 @@ export default function SystemPage() {
         )}
       </Card>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card>
           <CardHeader title="Notifications" subtitle="Written by queue consumers; e-mail is sent through Resend when configured, otherwise simulated" />
           <div className="max-h-[480px] overflow-y-auto"><table className="w-full table-fixed text-sm">

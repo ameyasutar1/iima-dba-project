@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Code2 } from "lucide-react";
 import { useState } from "react";
-import { Card, CardHeader, ErrorBox, PageTitle, SkeletonTable } from "@/components/ui";
+import { Card, CardHeader, ErrorBox, PageTitle, Select, SkeletonTable } from "@/components/ui";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/format";
 
@@ -41,8 +41,12 @@ export default function ReportsPage() {
   return (
     <>
       <PageTitle title="Reports" subtitle="The analytical SQL from the project report, running live on PostgreSQL (cached 60s)" />
-      <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-        <nav className="flex gap-1 overflow-x-auto lg:flex-col" aria-label="Reports">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_1fr] lg:gap-6">
+        {/* Phones/tablets: twelve reports fit a picker better than a sideways strip. */}
+        <Select value={active ?? ""} onChange={(e) => setKey(e.target.value)} className="lg:hidden" aria-label="Choose a report">
+          {list.data.map((r, i) => <option key={r.key} value={r.key}>{String(i + 1).padStart(2, "0")} · {r.title}</option>)}
+        </Select>
+        <nav className="hidden flex-col gap-1 lg:flex" aria-label="Reports">
           {list.data.map((r, i) => (
             <button
               key={r.key}
@@ -54,7 +58,7 @@ export default function ReportsPage() {
           ))}
         </nav>
         <div className="min-w-0">
-          {report.isPending ? <div className="p-5"><SkeletonTable rows={6} cols={4} /></div> : report.isError ? <ErrorBox error={report.error} /> : (
+          {report.isPending ? <SkeletonTable rows={6} cols={4} /> : report.isError ? <ErrorBox error={report.error} /> : (
             <Card>
               <CardHeader
                 title={report.data.title}
@@ -63,7 +67,7 @@ export default function ReportsPage() {
               />
               {showSql && <pre className="overflow-x-auto border-b border-zinc-100 bg-zinc-950 px-5 py-4 font-mono text-xs leading-relaxed text-zinc-100">{report.data.sql}</pre>}
               {report.data.rows.length === 0 ? <p className="px-5 py-6 text-sm text-zinc-500">No rows - the query ran fine, nothing matches right now.</p> : (
-                <div className="max-h-[560px] overflow-auto">
+                <div className="max-h-[70vh] overflow-auto overscroll-contain lg:max-h-[560px]">
                   <table className="w-full text-sm">
                     <thead className="sticky top-0 bg-white"><tr className="border-b border-zinc-100 text-left text-xs uppercase tracking-wide text-zinc-500">
                       {report.data.columns.map((c) => <th key={c} className={cn("whitespace-nowrap px-4 py-2 font-medium", isNum(report.data.rows[0]?.[c]) && "text-right")}>{c}</th>)}

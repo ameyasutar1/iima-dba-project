@@ -57,7 +57,7 @@ function Order() {
           </Button>
         )}
       />
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
           <Card>
             <CardHeader title="Items" />
@@ -89,7 +89,7 @@ function OrderSkeleton() {
   return (
     <div role="status" aria-label="Loading order">
       <div className="mb-6 space-y-2"><Skeleton className="h-8 w-48" /><Skeleton className="h-4 w-64" /></div>
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
         <Card className="space-y-4 p-5"><Skeleton className="h-5 w-20" /><SkeletonText lines={4} /></Card>
         <Card className="space-y-4 p-5"><Skeleton className="h-5 w-32" /><SkeletonText lines={4} /></Card>
       </div>

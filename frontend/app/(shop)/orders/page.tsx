@@ -46,14 +46,18 @@ function Orders() {
         <ul className="divide-y divide-zinc-100">
           {orders.data.items.map((o) => (
             <li key={o.order_id}>
-              <Link href={`/orders/${o.order_id}`} transitionTypes={["nav-forward"]} className="group flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 transition-colors duration-150 hover:bg-zinc-50">
-                <div className="min-w-32">
-                  <div className="font-medium">Order #{o.order_id}</div>
-                  <div className="text-sm text-zinc-500">{date(o.order_date)}</div>
+              <Link href={`/orders/${o.order_id}`} transitionTypes={["nav-forward"]} className="group flex items-center gap-3 px-4 py-4 transition-colors duration-150 hover:bg-zinc-50 sm:gap-6 sm:px-5">
+                <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-6">
+                  <div className="sm:min-w-32">
+                    <div className="font-medium">Order #{o.order_id}</div>
+                    <div className="text-sm text-zinc-500">{date(o.order_date)}</div>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 sm:mt-0 sm:gap-x-6">
+                    <StatusBadge status={o.status} />
+                    <div className="text-sm text-zinc-600">{o.item_count} item{o.item_count === 1 ? "" : "s"} · {o.payment_method === "COD" ? "Cash on delivery" : o.payment_method}</div>
+                  </div>
                 </div>
-                <StatusBadge status={o.status} />
-                <div className="text-sm text-zinc-600">{o.item_count} item{o.item_count === 1 ? "" : "s"} · {o.payment_method === "COD" ? "Cash on delivery" : o.payment_method}</div>
-                <div className="ml-auto font-semibold num">{money(o.total)}</div>
+                <div className="shrink-0 font-semibold num">{money(o.total)}</div>
                 <ChevronRight className="size-4 text-zinc-400 transition-transform duration-200 ease-[var(--ease-out-expo)] group-hover:translate-x-0.5 group-hover:text-zinc-600" aria-hidden />
               </Link>
             </li>
